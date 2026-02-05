@@ -1,2 +1,7 @@
 *.o
 *.mod
+*.mexa64
+*.mexmaci64
+*.mexmaca64
+*.mexw64
+private/
