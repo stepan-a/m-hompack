@@ -1,0 +1,26 @@
+variables:
+  MATLAB_VERSION: R2025b
+  TERM: linux
+  GIT_SUBMODULE_STRATEGY: recursive
+  GIT_STRATEGY: clone
+
+stages:
+  - build
+  - test
+
+build:
+  stage: build
+  script:
+    - /opt/MATLAB/$MATLAB_VERSION/bin/matlab -batch "addpath src; build_hompack"
+  artifacts:
+    paths:
+      - matlab/private/*.mexa64
+      - src/*.o
+    expire_in: 1 hour
+
+test:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - /opt/MATLAB/$MATLAB_VERSION/bin/matlab -batch "addpath matlab test; test_all"

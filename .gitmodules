@@ -1,3 +1,3 @@
 [submodule "f90"]
 	path = f90
-	url = git@github.com:vtopt/hompack90.git
+	url = https://github.com/vtopt/hompack90.git
