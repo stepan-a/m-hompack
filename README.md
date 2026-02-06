@@ -20,20 +20,9 @@ A dedicated polynomial system solver `polsys1h` is also provided.
 
 ## Requirements
 
-- MATLAB (tested with R2025b) with `mex` configured for Fortran
-- A Fortran compiler supported by MATLAB's `mex` (e.g. `gfortran`)
-
-Verify that `mex` can compile Fortran:
-
-```matlab
-mex -setup fortran
-```
-
-### Windows
-
-The build script uses gfortran-specific flags (`-std=legacy`, `-fPIC`). On
-Windows, where MATLAB typically uses Intel Fortran (`ifort`/`ifx`), these flags
-must be replaced (e.g. `-stand none` instead of `-std=legacy`; drop `-fPIC`).
+- MATLAB (tested with R2025b)
+- A Fortran compiler (`gfortran` or Intel Fortran `ifx`/`ifort`)
+- [Meson](https://mesonbuild.com/) (>= 0.55) and [Ninja](https://ninja-build.org/)
 
 ## Installation
 
@@ -52,42 +41,41 @@ git submodule update --init
 
 ## Building the MEX files
 
-From MATLAB, run:
+Configure and build with Meson:
+
+```bash
+meson setup build -Dmatlab_root=/path/to/MATLAB/R2025b
+meson compile -C build
+```
+
+Then copy the compiled MEX files into `matlab/private/`:
+
+```bash
+cp build/*.mexa64 matlab/private/
+```
+
+The extension depends on the platform: `.mexa64` (Linux), `.mexmaca64` (macOS
+Apple Silicon), `.mexmaci64` (macOS Intel), `.mexw64` (Windows).
+
+### Build options
+
+| Option           | Default  | Description                              |
+|------------------|----------|------------------------------------------|
+| `matlab_root`    | *(required)* | Path to the MATLAB installation      |
+| `matlab_release` | `2025b`  | MATLAB release identifier (version stamp)|
+
+### Alternative: building from MATLAB
+
+A MATLAB-based build script is also available as a fallback:
 
 ```matlab
 cd src
 build_hompack          % build all 7 MEX files
+build_hompack('clean') % remove compiled files
 ```
 
-The compiled `.mexa64` (Linux) or `.mexmaci64` (macOS) binaries are placed in
-`matlab/private/`.
-
-You can also build individual drivers:
-
-```matlab
-build_hompack('fixpnf')    % build only fixpnf_mex
-build_hompack('polsys1h')  % build only polsys1h_mex
-```
-
-To remove all compiled files:
-
-```matlab
-build_hompack('clean')
-```
-
-### Build targets
-
-| Target      | Description                         |
-|-------------|-------------------------------------|
-| `'all'`     | All 7 MEX files (default)           |
-| `'fixpdf'`  | ODE-based, dense Jacobian           |
-| `'fixpds'`  | ODE-based, sparse Jacobian          |
-| `'fixpnf'`  | Normal flow, dense Jacobian         |
-| `'fixpns'`  | Normal flow, sparse Jacobian        |
-| `'fixpqf'`  | Augmented Jacobian, dense           |
-| `'fixpqs'`  | Augmented Jacobian, sparse          |
-| `'polsys1h'`| Polynomial system solver            |
-| `'clean'`   | Remove compiled files               |
+This requires `mex` to be configured for Fortran (`mex -setup fortran`). This
+method has only been tested on Linux.
 
 ## Running the tests
 
@@ -182,11 +170,13 @@ hompack/
 │   └── src/
 │       ├── HOMPACK90.f  Core algorithms and modules
 │       └── LAPACK.f     Required LAPACK/BLAS routines
+├── meson.build          Meson build system
+├── meson_options.txt    Build options
 ├── src/                 MEX gateway and build system
-│   ├── build_hompack.m  Build script
+│   ├── build_hompack.m  Alternative MATLAB-based build script
 │   ├── gateway_*.F90    MEX entry points
 │   ├── callback*.F90    MATLAB↔Fortran callback layer
-│   └── *.o              Compiled objects (after build)
+│   └── fortran_mexapi_version.F.in  MEX API version stub template
 ├── matlab/              MATLAB wrapper functions
 │   ├── fixp[dnq][fs].m  Dense/sparse driver wrappers
 │   ├── polsys1h.m       Polynomial solver wrapper
@@ -201,9 +191,7 @@ hompack/
 The MATLAB wrapper code in this repository (`src/`, `matlab/`, `test/`) is
 released under the
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public
-domain dedication.
-
-The Fortran source code in the `f90/` submodule is copyright ACM and
+domain dedication. The Fortran source code in the `f90/` submodule is copyright ACM and
 distributed under the
 [ACM Software License Agreement](f90/LICENSE).
 

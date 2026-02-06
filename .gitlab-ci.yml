@@ -1,5 +1,6 @@
 variables:
   MATLAB_VERSION: R2025b
+  MATLAB_ROOT: /opt/MATLAB/$MATLAB_VERSION
   TERM: linux
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_STRATEGY: clone
@@ -11,11 +12,13 @@ stages:
 build:
   stage: build
   script:
-    - /opt/MATLAB/$MATLAB_VERSION/bin/matlab -batch "addpath src; build_hompack"
+    - meson setup build -Dmatlab_root=$MATLAB_ROOT
+    - meson compile -C build
+    - mkdir -p matlab/private
+    - cp build/*.mexa64 matlab/private/
   artifacts:
     paths:
       - matlab/private/*.mexa64
-      - src/*.o
     expire_in: 1 hour
 
 test:
@@ -23,4 +26,4 @@ test:
   dependencies:
     - build
   script:
-    - /opt/MATLAB/$MATLAB_VERSION/bin/matlab -batch "addpath matlab test; test_all"
+    - $MATLAB_ROOT/bin/matlab -batch "addpath matlab test; test_all"
