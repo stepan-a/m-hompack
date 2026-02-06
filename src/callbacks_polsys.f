@@ -8,6 +8,7 @@ C All other subroutines are stubs.
 C-----------------------------------------------------------------------
 
       SUBROUTINE F(X,V)
+      USE HOMPACK90  ! Force build ordering (Meson tracks this module)
       USE REAL_PRECISION, ONLY : R8
       REAL (KIND=R8), INTENT(IN):: X(:)
       REAL (KIND=R8), INTENT(OUT):: V(:)

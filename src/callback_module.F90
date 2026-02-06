@@ -8,6 +8,7 @@
 ! to call back into MATLAB via mexCallMATLAB / feval.
 !-----------------------------------------------------------------------
       MODULE CALLBACK_STATE
+      USE HOMPACK90  ! Force build ordering (Meson tracks this module)
       USE REAL_PRECISION, ONLY : R8
       IMPLICIT NONE
 
