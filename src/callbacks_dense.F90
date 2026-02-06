@@ -145,14 +145,13 @@
       REAL (KIND=R8), INTENT(OUT)      :: V(:)
 ! --- MEX API ---
       mwPointer mxCreateDoubleMatrix, mxCreateDoubleScalar, mxGetPr
-      mwPointer mxDuplicateArray, mxGetScalar
+      mwPointer mxDuplicateArray
       INTEGER*4 mexCallMATLAB
 ! --- local ---
       mwPointer :: prhs_call(4), plhs_call(2), mx_a, mx_lam, mx_x
       mwSize    :: n_sz
       INTEGER*4 :: status
       INTEGER   :: N
-      REAL (KIND=R8) :: lam_out
 
       N    = cb_n
       n_sz = N
@@ -331,8 +330,9 @@
 !=====================================================================
       SUBROUTINE FJACS(X)
       USE REAL_PRECISION, ONLY : R8
-      USE HOMPACK90_GLOBAL, ONLY : QRSPARSE, ROWPOS, COLPOS
       REAL (KIND=R8), DIMENSION(:), INTENT(IN) :: X
+      INTEGER :: n_dummy
+      n_dummy = SIZE(X)
       CALL mexErrMsgTxt('HOMPACK:FJACS: not implemented ' // &
         'for dense drivers')
       RETURN
@@ -344,8 +344,9 @@
 !=====================================================================
       SUBROUTINE RHOJS(A, LAMBDA, X)
       USE REAL_PRECISION, ONLY : R8
-      USE HOMPACK90_GLOBAL, ONLY : QRSPARSE, ROWPOS, COLPOS
       REAL (KIND=R8), INTENT(IN) :: A(:), LAMBDA, X(:)
+      REAL (KIND=R8) :: dummy
+      dummy = A(1) + LAMBDA + X(1)
       CALL mexErrMsgTxt('HOMPACK:RHOJS: not implemented ' // &
         'for dense drivers')
       RETURN

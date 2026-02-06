@@ -51,6 +51,7 @@
       REAL (KIND=R8), DIMENSION(:), INTENT(IN)  :: X
       REAL (KIND=R8), DIMENSION(:), INTENT(OUT) :: V
       INTEGER, INTENT(IN) :: K
+      V(1) = X(1) + DBLE(K)
       CALL mexErrMsgTxt('HOMPACK:FJAC: not implemented ' // &
         'for sparse drivers')
       RETURN
@@ -247,6 +248,7 @@
       REAL (KIND=R8), INTENT(IN OUT)   :: LAMBDA
       REAL (KIND=R8), INTENT(OUT)      :: V(:)
       INTEGER, INTENT(IN)              :: K
+      V(1) = A(1) + LAMBDA + X(1) + DBLE(K)
       CALL mexErrMsgTxt('HOMPACK:RHOJAC: not implemented ' // &
         'for sparse drivers')
       RETURN
