@@ -92,29 +92,29 @@ version_f = configure_file(
 )
 
 # ==================================================================
-# Source file groups
-#
-# All sources for a given MEX variant are compiled within a single
-# shared_module target so that Fortran module dependencies (.mod)
-# are resolved correctly by Meson's intra-target dependency tracker.
+# Upstream HOMPACK90 / LAPACK (compiled once, warnings suppressed)
 # ==================================================================
 
-core_sources = files(
-  'f90' / 'src' / 'HOMPACK90.f',
-  'f90' / 'src' / 'LAPACK.f',
+core_lib = static_library('hompack90_core',
+  files('f90' / 'src' / 'HOMPACK90.f', 'f90' / 'src' / 'LAPACK.f'),
+  fortran_args: ['-w'],
 )
 
-dense_sources = core_sources + files(
+# ==================================================================
+# Source file groups
+# ==================================================================
+
+dense_sources = files(
   'src' / 'callback_module.F90',
   'src' / 'callbacks_dense.F90',
 ) + [version_f]
 
-sparse_sources = core_sources + files(
+sparse_sources = files(
   'src' / 'callback_module.F90',
   'src' / 'callbacks_sparse.F90',
 ) + [version_f]
 
-polsys_sources = core_sources + files(
+polsys_sources = files(
   'src' / 'callbacks_polsys.f',
 ) + [version_f]
 
@@ -124,6 +124,7 @@ polsys_sources = core_sources + files(
 
 mex_kwargs = {
   'link_args': mex_link_args,
+  'link_with': core_lib,
   'name_prefix': '',
   'name_suffix': mex_ext,
   'install': true,

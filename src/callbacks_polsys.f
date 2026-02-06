@@ -20,7 +20,7 @@ C-----------------------------------------------------------------------
       REAL (KIND=R8), INTENT(IN):: X(:)
       REAL (KIND=R8), INTENT(OUT):: V(:)
       INTEGER, INTENT(IN):: K
-      V(1)=X(1)
+      V(1)=X(1)+DBLE(K)
       RETURN
       END SUBROUTINE FJAC
 
@@ -51,7 +51,7 @@ C-----------------------------------------------------------------------
       USE REAL_PRECISION, ONLY : R8
       REAL (KIND=R8), INTENT(OUT):: A(:)
       REAL (KIND=R8), INTENT(IN):: LAMBDA,X(:)
-      A(1)=LAMBDA
+      A(1)=LAMBDA+X(1)
       RETURN
       END SUBROUTINE RHOA
 
@@ -89,14 +89,16 @@ C-----------------------------------------------------------------------
 
       SUBROUTINE FJACS(X)
       USE REAL_PRECISION, ONLY : R8
-      USE HOMPACK90_GLOBAL, ONLY: QRSPARSE, ROWPOS, COLPOS
       REAL (KIND=R8), INTENT(IN):: X(:)
+      INTEGER :: n_dummy
+      n_dummy = SIZE(X)
       RETURN
       END SUBROUTINE FJACS
 
       SUBROUTINE RHOJS(A,LAMBDA,X)
       USE REAL_PRECISION, ONLY : R8
-      USE HOMPACK90_GLOBAL, ONLY: QRSPARSE, ROWPOS, COLPOS
       REAL (KIND=R8), INTENT(IN):: A(:),LAMBDA,X(:)
+      REAL (KIND=R8) :: dummy
+      dummy = A(1) + LAMBDA + X(1)
       RETURN
       END SUBROUTINE RHOJS
