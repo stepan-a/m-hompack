@@ -75,8 +75,8 @@ else
   mex_link_args = []
 endif
 
-# Link against MATLAB's libmex and libmx
-mex_link_args += ['-L' + matlab_lib_dir, '-lmex', '-lmx']
+# Link against MATLAB's libmex, libmx, and optimized BLAS/LAPACK
+mex_link_args += ['-L' + matlab_lib_dir, '-lmex', '-lmx', '-lmwblas', '-lmwlapack']
 
 # ==================================================================
 # MATLAB API version stub (generated from template)
@@ -92,11 +92,11 @@ version_f = configure_file(
 )
 
 # ==================================================================
-# Upstream HOMPACK90 / LAPACK (compiled once, warnings suppressed)
+# Upstream HOMPACK90 (compiled once, warnings suppressed)
 # ==================================================================
 
 core_lib = static_library('hompack90_core',
-  files('f90' / 'src' / 'HOMPACK90.f', 'f90' / 'src' / 'LAPACK.f'),
+  files('f90' / 'src' / 'HOMPACK90.f'),
   fortran_args: ['-w'],
 )
 
