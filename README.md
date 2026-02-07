@@ -166,15 +166,14 @@ All drivers return `[x, lambda, info]` where:
 hompack/
 ├── f90/                 HOMPACK90 Fortran source (git submodule)
 │   └── src/
-│       ├── HOMPACK90.f  Core algorithms and modules
-│       └── LAPACK.f     Required LAPACK/BLAS routines
+│       └── HOMPACK90.f  Core algorithms and modules
 ├── meson.build          Meson build system
 ├── meson_options.txt    Build options
 ├── src/                 MEX gateway and build system
 │   ├── build_hompack.m  Alternative MATLAB-based build script
-│   ├── gateway_*.F90    MEX entry points
-│   ├── callback*.F90    MATLAB↔Fortran callback layer
-│   └── fortran_mexapi_version.F.in  MEX API version stub template
+│   ├── matlab_mex.F08   Fortran 2008 MEX API bindings (from Dynare)
+│   ├── gateway_*.f08    MEX entry points
+│   └── callback*.f08    MATLAB↔Fortran callback layer
 ├── matlab/              MATLAB wrapper functions
 │   ├── fixp[dnq][fs].m  Dense/sparse driver wrappers
 │   ├── polsys1h.m       Polynomial solver wrapper
