@@ -1,6 +1,6 @@
 project('hompack90-matlab', 'fortran',
         version: '1.0',
-        meson_version: '>= 0.55.0',
+        meson_version: '>= 0.56.0',
         default_options: ['buildtype=release', 'fortran_std=legacy'])
 
 fc = meson.get_compiler('fortran')
@@ -131,9 +131,11 @@ mex_kwargs = {
   'install_dir': 'matlab' / 'private',
 }
 
+mex_targets = []
+
 # Dense Jacobian drivers
 foreach name : ['fixpnf', 'fixpqf', 'fixpdf']
-  shared_module(name + '_mex',
+  mex_targets += shared_module(name + '_mex',
     files('src' / ('gateway_' + name + '.F90')) + dense_sources,
     kwargs: mex_kwargs,
   )
@@ -141,14 +143,29 @@ endforeach
 
 # Sparse Jacobian drivers
 foreach name : ['fixpns', 'fixpqs', 'fixpds']
-  shared_module(name + '_mex',
+  mex_targets += shared_module(name + '_mex',
     files('src' / ('gateway_' + name + '.F90')) + sparse_sources,
     kwargs: mex_kwargs,
   )
 endforeach
 
 # Polynomial system solver
-shared_module('polsys1h_mex',
+mex_targets += shared_module('polsys1h_mex',
   files('src' / 'gateway_polsys1h.F90') + polsys_sources,
   kwargs: mex_kwargs,
 )
+
+# ==================================================================
+# Tests
+# ==================================================================
+
+matlab_exe = find_program(matlab_root / 'bin' / 'matlab')
+src = meson.project_source_root()
+
+foreach t : ['fixpnf', 'fixpqf', 'fixpdf', 'polsys1h', 'sparse']
+  test(t, matlab_exe,
+    args: ['-batch', 'addpath(\'' + src / 'matlab' + '\',\'' + src / 'test' + '\'); test_' + t],
+    depends: mex_targets,
+    timeout: 60,
+  )
+endforeach

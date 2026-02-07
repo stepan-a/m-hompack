@@ -22,7 +22,7 @@ A dedicated polynomial system solver `polsys1h` is also provided.
 
 - MATLAB (tested with R2025b)
 - A Fortran compiler (`gfortran` or Intel Fortran `ifx`/`ifort`)
-- [Meson](https://mesonbuild.com/) (>= 0.55) and [Ninja](https://ninja-build.org/)
+- [Meson](https://mesonbuild.com/) (>= 0.56) and [Ninja](https://ninja-build.org/)
 
 ## Installation
 
@@ -71,14 +71,20 @@ method has only been tested on Linux.
 
 ## Running the tests
 
-From MATLAB:
+From the command line (after building and installing):
+
+```bash
+meson test -C build
+```
+
+Or from MATLAB:
 
 ```matlab
 addpath matlab test
 test_all
 ```
 
-This runs five test scripts:
+Both methods run the same five test scripts:
 
 | Test              | Problem                                              |
 |-------------------|------------------------------------------------------|
