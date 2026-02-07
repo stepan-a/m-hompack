@@ -17,6 +17,7 @@ build:
     - meson install -C build
   artifacts:
     paths:
+      - build/
       - matlab/private/*.mexa64
     expire_in: 1 hour
 
