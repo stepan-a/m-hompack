@@ -56,19 +56,6 @@ meson install -C build
 | `matlab_root`    | *(required)* | Path to the MATLAB installation      |
 | `matlab_release` | `2025b`  | MATLAB release identifier (version stamp)|
 
-### Alternative: building from MATLAB
-
-A MATLAB-based build script is also available as a fallback:
-
-```matlab
-cd src
-build_hompack          % build all 7 MEX files
-build_hompack('clean') % remove compiled files
-```
-
-This requires `mex` to be configured for Fortran (`mex -setup fortran`). This
-method has only been tested on Linux.
-
 ## Running the tests
 
 From the command line (after building and installing):
@@ -169,8 +156,7 @@ hompack/
 │       └── HOMPACK90.f  Core algorithms and modules
 ├── meson.build          Meson build system
 ├── meson_options.txt    Build options
-├── src/                 MEX gateway and build system
-│   ├── build_hompack.m  Alternative MATLAB-based build script
+├── src/                 MEX gateway sources
 │   ├── matlab_mex.F08   Fortran 2008 MEX API bindings (from Dynare)
 │   ├── gateway_*.f08    MEX entry points
 │   └── callback*.f08    MATLAB↔Fortran callback layer
