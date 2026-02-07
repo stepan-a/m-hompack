@@ -14,8 +14,6 @@ if matlab_root == ''
   error('matlab_root option must be set. Use -Dmatlab_root=/path/to/MATLAB/R2025b')
 endif
 
-matlab_release = get_option('matlab_release')
-
 # Platform-specific paths and MEX extension
 if host_machine.system() == 'linux'
   matlab_arch = 'glnxa64'
@@ -30,35 +28,21 @@ else
   error('Unsupported platform: ' + host_machine.system())
 endif
 
-matlab_inc_dir = matlab_root / 'extern' / 'include'
 matlab_lib_dir = matlab_root / 'bin' / matlab_arch
 
 # ==================================================================
 # Compiler flags
 # ==================================================================
 
-# MATLAB include path (for fintrf.h, needed by all .F90 sources)
-add_project_arguments('-I' + matlab_inc_dir, language: 'fortran')
-
-# MEX API compatibility level (must match what the mex command uses;
-# R2017b is the default for all MATLAB versions since R2018a)
-add_project_arguments('-DMATLAB_DEFAULT_RELEASE=R2017b', language: 'fortran')
-
-# Fortran MEX requires all default integers to be 64-bit so that
-# INTEGER matches mwSize/mwPointer (integer*8) on 64-bit platforms.
-if fc.get_id() == 'gcc'
-  add_project_arguments('-fdefault-integer-8', language: 'fortran')
-elif fc.get_id() == 'intel' or fc.get_id() == 'intel-llvm'
-  add_project_arguments('-i8', language: 'fortran')
-endif
+# -DMATLAB_MEX_FILE selects MATLAB API versioning in matlab_mex.F08
+# (uses _800 suffixed C symbols; without it, Octave symbols are used)
+add_project_arguments('-DMATLAB_MEX_FILE', language: 'fortran')
 
 # Legacy Fortran standard is set via default_options in project()
 # (handles GCC -std=legacy, Intel -stand none, etc. automatically)
 
 # ==================================================================
-# MATLAB libraries (as proper dependencies so Meson knows all
-# symbols are resolved and does not inject -undefined dynamic_lookup
-# on macOS, which would clash with GCC collect2's -U flags)
+# MATLAB libraries
 # ==================================================================
 
 libmex     = fc.find_library('mex',      dirs: matlab_lib_dir)
@@ -66,29 +50,16 @@ libmx      = fc.find_library('mx',       dirs: matlab_lib_dir)
 libmwblas  = fc.find_library('mwblas',   dirs: matlab_lib_dir)
 libmwlapack = fc.find_library('mwlapack', dirs: matlab_lib_dir)
 
-# Symbol export via version script / export list
+# Symbol export: mexFunction (C convention, via bind(c, name='mexFunction'))
 if host_machine.system() == 'linux'
-  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'fortran_exportsmexfileversion.map'
+  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
   mex_link_args = ['-Wl,--version-script,' + version_map]
 elif host_machine.system() == 'darwin'
-  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'fortran_exportsmexfileversion.map'
+  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
   mex_link_args = ['-Wl,-exported_symbols_list,' + version_map]
 else
   mex_link_args = []
 endif
-
-# ==================================================================
-# MATLAB API version stub (generated from template)
-# ==================================================================
-
-version_conf = configuration_data()
-version_conf.set('MATLAB_RELEASE_HEX', matlab_release)
-
-version_f = configure_file(
-  input: 'src' / 'fortran_mexapi_version.F.in',
-  output: 'fortran_mexapi_version.F',
-  configuration: version_conf,
-)
 
 # ==================================================================
 # Upstream HOMPACK90 (compiled once, warnings suppressed)
@@ -96,26 +67,29 @@ version_f = configure_file(
 
 core_lib = static_library('hompack90_core',
   files('f90' / 'src' / 'HOMPACK90.f'),
-  fortran_args: ['-w'],
+  fortran_args: ['-w', '-fdefault-integer-8'],
 )
 
 # ==================================================================
 # Source file groups
 # ==================================================================
 
-dense_sources = files(
-  'src' / 'callback_module.F90',
-  'src' / 'callbacks_dense.F90',
-) + [version_f]
+# MEX API module (Fortran 2008 / ISO_C_BINDING, from Dynare, GPL v3+)
+matlab_mex_src = files('src' / 'matlab_mex.F08')
 
-sparse_sources = files(
-  'src' / 'callback_module.F90',
-  'src' / 'callbacks_sparse.F90',
-) + [version_f]
+dense_sources = matlab_mex_src + files(
+  'src' / 'callback_module.f08',
+  'src' / 'callbacks_dense.f08',
+)
+
+sparse_sources = matlab_mex_src + files(
+  'src' / 'callback_module.f08',
+  'src' / 'callbacks_sparse.f08',
+)
 
 polsys_sources = files(
-  'src' / 'callbacks_polsys.f',
-) + [version_f]
+  'src' / 'callbacks_polsys.f08',
+)
 
 # ==================================================================
 # MEX targets
@@ -136,7 +110,7 @@ mex_targets = []
 # Dense Jacobian drivers
 foreach name : ['fixpnf', 'fixpqf', 'fixpdf']
   mex_targets += shared_module(name + '_mex',
-    files('src' / ('gateway_' + name + '.F90')) + dense_sources,
+    files('src' / ('gateway_' + name + '.f08')) + dense_sources,
     kwargs: mex_kwargs,
   )
 endforeach
@@ -144,14 +118,14 @@ endforeach
 # Sparse Jacobian drivers
 foreach name : ['fixpns', 'fixpqs', 'fixpds']
   mex_targets += shared_module(name + '_mex',
-    files('src' / ('gateway_' + name + '.F90')) + sparse_sources,
+    files('src' / ('gateway_' + name + '.f08')) + sparse_sources,
     kwargs: mex_kwargs,
   )
 endforeach
 
 # Polynomial system solver
 mex_targets += shared_module('polsys1h_mex',
-  files('src' / 'gateway_polsys1h.F90') + polsys_sources,
+  files('src' / 'gateway_polsys1h.f08') + polsys_sources + matlab_mex_src,
   kwargs: mex_kwargs,
 )
 
