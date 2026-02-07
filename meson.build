@@ -1,7 +1,7 @@
 project('hompack90-matlab', 'fortran',
         version: '1.0',
         meson_version: '>= 0.55.0',
-        default_options: ['buildtype=release'])
+        default_options: ['buildtype=release', 'fortran_std=legacy'])
 
 fc = meson.get_compiler('fortran')
 
@@ -52,17 +52,19 @@ elif fc.get_id() == 'intel' or fc.get_id() == 'intel-llvm'
   add_project_arguments('-i8', language: 'fortran')
 endif
 
-# Legacy Fortran flag (for HOMPACK90.f fixed-form constructs;
-# harmless on free-form .F90 files)
-if fc.get_id() == 'gcc'
-  add_project_arguments('-std=legacy', language: 'fortran')
-elif fc.get_id() == 'intel' or fc.get_id() == 'intel-llvm'
-  add_project_arguments('-stand', 'none', language: 'fortran')
-endif
+# Legacy Fortran standard is set via default_options in project()
+# (handles GCC -std=legacy, Intel -stand none, etc. automatically)
 
 # ==================================================================
-# MEX link arguments
+# MATLAB libraries (as proper dependencies so Meson knows all
+# symbols are resolved and does not inject -undefined dynamic_lookup
+# on macOS, which would clash with GCC collect2's -U flags)
 # ==================================================================
+
+libmex     = fc.find_library('mex',      dirs: matlab_lib_dir)
+libmx      = fc.find_library('mx',       dirs: matlab_lib_dir)
+libmwblas  = fc.find_library('mwblas',   dirs: matlab_lib_dir)
+libmwlapack = fc.find_library('mwlapack', dirs: matlab_lib_dir)
 
 # Symbol export via version script / export list
 if host_machine.system() == 'linux'
@@ -74,9 +76,6 @@ elif host_machine.system() == 'darwin'
 else
   mex_link_args = []
 endif
-
-# Link against MATLAB's libmex, libmx, and optimized BLAS/LAPACK
-mex_link_args += ['-L' + matlab_lib_dir, '-lmex', '-lmx', '-lmwblas', '-lmwlapack']
 
 # ==================================================================
 # MATLAB API version stub (generated from template)
@@ -123,6 +122,7 @@ polsys_sources = files(
 # ==================================================================
 
 mex_kwargs = {
+  'dependencies': [libmex, libmx, libmwblas, libmwlapack],
   'link_args': mex_link_args,
   'link_with': core_lib,
   'name_prefix': '',
