@@ -12,10 +12,9 @@ stages:
 build:
   stage: build
   script:
-    - meson setup build -Dmatlab_root=$MATLAB_ROOT
+    - meson setup build -Dmatlab_root=$MATLAB_ROOT --prefix $(pwd)
     - meson compile -C build
-    - mkdir -p matlab/private
-    - cp build/*.mexa64 matlab/private/
+    - meson install -C build
   artifacts:
     paths:
       - matlab/private/*.mexa64

@@ -44,18 +44,10 @@ git submodule update --init
 Configure and build with Meson:
 
 ```bash
-meson setup build -Dmatlab_root=/path/to/MATLAB/R2025b
+meson setup build -Dmatlab_root=/path/to/MATLAB/R2025b --prefix $(pwd)
 meson compile -C build
+meson install -C build
 ```
-
-Then copy the compiled MEX files into `matlab/private/`:
-
-```bash
-cp build/*.mexa64 matlab/private/
-```
-
-The extension depends on the platform: `.mexa64` (Linux), `.mexmaca64` (macOS
-Apple Silicon), `.mexmaci64` (macOS Intel), `.mexw64` (Windows).
 
 ### Build options
 
