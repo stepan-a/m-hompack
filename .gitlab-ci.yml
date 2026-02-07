@@ -26,4 +26,4 @@ test:
   dependencies:
     - build
   script:
-    - meson test -C build
+    - meson test --no-rebuild -C build
