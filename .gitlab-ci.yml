@@ -25,4 +25,4 @@ test:
   dependencies:
     - build
   script:
-    - $MATLAB_ROOT/bin/matlab -batch "addpath matlab test; test_all"
+    - meson test -C build
