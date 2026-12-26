@@ -3,6 +3,7 @@ name: MEX files
 on:
   push:
     branches: [master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -120,3 +121,56 @@ jobs:
             CITATION.cff
             f90/LICENSE
           if-no-files-found: error
+
+  # Runs only for tags, once the MEX files are built and tested on all platforms
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Download the MEX files
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: m-hompack-*
+
+      - name: Make the archive
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if ! grep -q "version: '$version'," meson.build; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in meson.build"
+            exit 1
+          fi
+          dir=m-hompack-$version
+          mkdir -p "$dir/matlab/private"
+          cp matlab/*.m "$dir/matlab/"
+          cp artifacts/*/matlab/private/*.mex* "$dir/matlab/private/"
+          cp README.md LICENSE CITATION.cff "$dir/"
+          cp f90/LICENSE "$dir/LICENSE-HOMPACK90"
+          # Seven MEX files for each of the four platforms
+          test "$(ls "$dir/matlab/private" | wc -l)" -eq 28
+          zip -qr "$dir.zip" "$dir"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          MEX files for Linux (x86-64), Windows (x86-64) and macOS 14 or later
+          (Apple Silicon and Intel), built with MATLAB $MATLAB_RELEASE. See the
+          README for the installation.
+
+          **Noncommercial use only:** the interface is under the MIT license, but the
+          MEX files contain HOMPACK90, distributed under the ACM Software License
+          Agreement.
+          EOF
+          version=${GITHUB_REF_NAME#v}
+          gh release create "$GITHUB_REF_NAME" "m-hompack-$version.zip" \
+            --verify-tag --title "HOMPACK90 for MATLAB $version" --notes-file notes.md
