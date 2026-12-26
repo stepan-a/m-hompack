@@ -151,12 +151,9 @@ nfe(skipped) = NaN;
 arclen(skipped) = NaN;
 
 % Build complex roots: N x TOTDG
-roots_out = complex(squeeze(roots_raw(1, 1:N, :)), ...
-                     squeeze(roots_raw(2, 1:N, :)));
-% Ensure correct shape even for N=1
-if N == 1
-    roots_out = roots_out(:).';
-end
+% (no squeeze, which returns a wrong shape if N = 1 or TOTDG = 1)
+roots_out = complex(reshape(roots_raw(1, 1:N, :), [N, totdg]), ...
+                     reshape(roots_raw(2, 1:N, :), [N, totdg]));
 
 % Build info struct
 info.lambda = lambda;
@@ -166,8 +163,8 @@ info.nfe    = nfe;
 info.arclen = arclen;
 info.totdg  = totdg;
 % Projective coordinates (complex): (N+1) x TOTDG
-info.z = complex(squeeze(roots_raw(1, :, :)), ...
-                  squeeze(roots_raw(2, :, :)));
+info.z = complex(reshape(roots_raw(1, :, :), [N+1, totdg]), ...
+                  reshape(roots_raw(2, :, :), [N+1, totdg]));
 
 % Warn if any paths failed
 bad = find(iflg2_out ~= 1 & ~skipped);

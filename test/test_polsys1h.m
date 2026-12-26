@@ -137,5 +137,18 @@ assert(all(isnan(sol(:, [2, 4])), 'all') && all(isnan(info.z(:, [2, 4])), 'all')
     all(isnan([info.lambda([2, 4]); info.nfe([2, 4]); info.arclen([2, 4])])), ...
     'Expected NaN for the paths which are not tracked');
 
+% Shape of the outputs with a single path: x1 + x2 = 3, x1 - x2 = -1
+kdeg = zeros(2, 2, 3);
+kdeg(:,1,1) = 1;
+kdeg(:,2,2) = 1;
+[sol, info] = polsys1h([3; 3], [1, 1, -3; 1, -1, 1], kdeg);
+assert(isequal(size(sol), [2, 1]) && isequal(size(info.z), [3, 1]), 'Wrong shape with a single path');
+assert(norm(sol - [1; 2]) < 1e-10, 'Wrong solution with a single path');
+
+% Shape of the outputs with a single unknown: x^2 = 4
+[sol, info] = polsys1h(2, [1, -4], reshape([2, 0], [1, 1, 2]));
+assert(isequal(size(sol), [1, 2]) && isequal(size(info.z), [2, 2]), 'Wrong shape with a single unknown');
+assert(norm(sort(real(sol)) - [-2, 2]) < 1e-10, 'Wrong solution with a single unknown');
+
 fprintf('\nPASS\n\n');
 end
