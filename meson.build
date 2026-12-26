@@ -34,10 +34,6 @@ matlab_lib_dir = matlab_root / 'bin' / matlab_arch
 # Compiler flags
 # ==================================================================
 
-# -DMATLAB_MEX_FILE selects MATLAB API versioning in matlab_mex.F08
-# (uses _800 suffixed C symbols; without it, Octave symbols are used)
-add_project_arguments('-DMATLAB_MEX_FILE', language: 'fortran')
-
 # On Windows, the BLAS and LAPACK symbols exported by the MATLAB libraries have
 # no trailing underscore
 if host_machine.system() == 'windows' and fc.get_id() == 'gcc'
@@ -95,15 +91,15 @@ core_lib = static_library('hompack90_core',
 # Source file groups
 # ==================================================================
 
-# MEX API module (Fortran 2008 / ISO_C_BINDING, from Dynare, GPL v3+)
-matlab_mex_src = files('src' / 'matlab_mex.F08')
+# MEX API module (Fortran 2008 / ISO_C_BINDING)
+mex_api_src = files('src' / 'mex_api.f08')
 
-dense_sources = matlab_mex_src + files(
+dense_sources = mex_api_src + files(
   'src' / 'callback_module.f08',
   'src' / 'callbacks_dense.f08',
 )
 
-sparse_sources = matlab_mex_src + files(
+sparse_sources = mex_api_src + files(
   'src' / 'callback_module.f08',
   'src' / 'callbacks_sparse.f08',
 )
@@ -146,7 +142,7 @@ endforeach
 
 # Polynomial system solver
 mex_targets += shared_module('polsys1h_mex',
-  files('src' / 'gateway_polsys1h.f08') + polsys_sources + matlab_mex_src,
+  files('src' / 'gateway_polsys1h.f08') + polsys_sources + mex_api_src,
   kwargs: mex_kwargs,
 )
 

@@ -164,7 +164,7 @@ hompack/
 ├── meson.build          Meson build system
 ├── meson_options.txt    Build options
 ├── src/                 MEX gateway sources
-│   ├── matlab_mex.F08   Fortran 2008 MEX API bindings (from Dynare)
+│   ├── mex_api.f08      Fortran 2008 MEX API bindings
 │   ├── gateway_*.f08    MEX entry points
 │   └── callback*.f08    MATLAB↔Fortran callback layer
 ├── matlab/              MATLAB wrapper functions
@@ -183,7 +183,9 @@ released under the
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public
 domain dedication. The Fortran source code in the `f90/` submodule is copyright ACM and
 distributed under the
-[ACM Software License Agreement](f90/LICENSE).
+[ACM Software License Agreement](f90/LICENSE), which only allows noncommercial
+use. The compiled MEX files contain HOMPACK90, hence this restriction also
+applies to them.
 
 ## References
 

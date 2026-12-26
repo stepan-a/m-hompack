@@ -14,7 +14,7 @@ subroutine f(x, v)
   use real_precision, only: r8
   use iso_c_binding, only: c_ptr, c_int
   use iso_fortran_env, only: real64, int64
-  use matlab_mex
+  use mex_api
   use callback_state
   implicit none
   real(kind=r8), dimension(:), intent(in)  :: x
@@ -50,7 +50,7 @@ end subroutine f
 subroutine fjac(x, v, k)
   use real_precision, only: r8
   use iso_fortran_env, only: int64
-  use matlab_mex
+  use mex_api
   implicit none
   real(kind=r8), dimension(:), intent(in)  :: x
   real(kind=r8), dimension(:), intent(out) :: v
@@ -71,7 +71,7 @@ subroutine fjacs(x)
   use real_precision, only: r8
   use iso_c_binding, only: c_ptr, c_int
   use iso_fortran_env, only: real64, int64
-  use matlab_mex
+  use mex_api
   use hompack90_global, only: qrsparse, rowpos, colpos
   use callback_state
   implicit none
@@ -142,7 +142,7 @@ subroutine rho(a, lambda, x, v)
   use real_precision, only: r8
   use iso_c_binding, only: c_ptr, c_int, c_double
   use iso_fortran_env, only: real64, int64
-  use matlab_mex
+  use mex_api
   use callback_state
   implicit none
   real(kind=r8), intent(in)       :: a(:), x(:)
@@ -187,7 +187,7 @@ subroutine rhoa(a, lambda, x)
   use real_precision, only: r8
   use iso_c_binding, only: c_ptr, c_int, c_double
   use iso_fortran_env, only: real64, int64
-  use matlab_mex
+  use mex_api
   use callback_state
   implicit none
   real(kind=r8), intent(out)  :: a(:)
@@ -224,7 +224,7 @@ end subroutine rhoa
 subroutine rhojac(a, lambda, x, v, k)
   use real_precision, only: r8
   use iso_fortran_env, only: int64
-  use matlab_mex
+  use mex_api
   implicit none
   real(kind=r8), intent(in)       :: a(:), x(:)
   real(kind=r8), intent(in out)   :: lambda
@@ -246,7 +246,7 @@ subroutine rhojs(a, lambda, x)
   use real_precision, only: r8
   use iso_c_binding, only: c_ptr, c_int, c_double
   use iso_fortran_env, only: real64, int64
-  use matlab_mex
+  use mex_api
   use hompack90_global, only: qrsparse, rowpos, colpos
   use callback_state
   implicit none
