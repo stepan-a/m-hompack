@@ -1,2 +1,4 @@
 option('matlab_root', type: 'string',
        description: 'Path to MATLAB installation (e.g., /usr/local/MATLAB/R2025b)')
+option('static_runtime', type: 'boolean', value: false,
+       description: 'Link the GCC runtime libraries statically (macOS and Windows)')

@@ -38,6 +38,12 @@ matlab_lib_dir = matlab_root / 'bin' / matlab_arch
 # (uses _800 suffixed C symbols; without it, Octave symbols are used)
 add_project_arguments('-DMATLAB_MEX_FILE', language: 'fortran')
 
+# On Windows, the BLAS and LAPACK symbols exported by the MATLAB libraries have
+# no trailing underscore
+if host_machine.system() == 'windows' and fc.get_id() == 'gcc'
+  add_project_arguments('-fno-underscoring', language: 'fortran')
+endif
+
 # Legacy Fortran standard is set via default_options in project()
 # (handles GCC -std=legacy, Intel -stand none, etc. automatically)
 
@@ -58,7 +64,22 @@ elif host_machine.system() == 'darwin'
   version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
   mex_link_args = ['-Wl,-exported_symbols_list,' + version_map]
 else
-  mex_link_args = []
+  mex_link_args = [matlab_root / 'extern' / 'lib' / matlab_arch / 'mingw64' / 'mexFunction.def']
+endif
+
+# Embed the GCC runtime, so that the MEX files work on machines without gfortran.
+# Not done on Linux: libgfortran.a is usually not compiled with -fPIC there, and
+# MATLAB ships libgfortran.so.
+if get_option('static_runtime')
+  if host_machine.system() == 'linux'
+    warning('Option static_runtime is ignored on Linux')
+  else
+    mex_link_args += ['-static-libgfortran', '-static-libquadmath', '-static-libgcc']
+  endif
+  if host_machine.system() == 'windows'
+    mex_link_args += ['-Wl,-Bstatic,--whole-archive', '-lwinpthread',
+                      '-Wl,-Bdynamic,--no-whole-archive']
+  endif
 endif
 
 # ==================================================================
