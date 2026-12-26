@@ -54,7 +54,6 @@ meson install -C build
 | Option           | Default  | Description                              |
 |------------------|----------|------------------------------------------|
 | `matlab_root`    | *(required)* | Path to the MATLAB installation      |
-| `matlab_release` | `2025b`  | MATLAB release identifier (version stamp)|
 
 ## Running the tests
 
