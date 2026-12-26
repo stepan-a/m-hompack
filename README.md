@@ -18,13 +18,36 @@ callback must return a MATLAB sparse matrix).
 
 A dedicated polynomial system solver `polsys1h` is also provided.
 
-## Requirements
+## Installation of the compiled MEX files
+
+No compiler is needed. Download `m-hompack-<version>.zip` from the
+[releases](https://github.com/stepan-a/m-hompack/releases), extract it, and add
+its `matlab` folder to the path:
+
+```matlab
+addpath /path/to/m-hompack-<version>/matlab
+```
+
+The archive contains the MEX files for Linux (x86-64), Windows (x86-64) and
+macOS 14 or later (Apple Silicon and Intel). They are built with MATLAB R2025b,
+and are not tested with older releases.
+
+On macOS, the system may block the MEX files, since they are not notarized by
+Apple. In this case, run in a terminal:
+
+```bash
+xattr -dr com.apple.quarantine /path/to/m-hompack-<version>
+```
+
+HOMPACK90 is for noncommercial use only (see [License](#license)).
+
+## Requirements to build from source
 
 - MATLAB (tested with R2025b)
 - A Fortran compiler (`gfortran` or Intel Fortran `ifx`/`ifort`)
 - [Meson](https://mesonbuild.com/) (>= 0.56) and [Ninja](https://ninja-build.org/)
 
-## Installation
+## Getting the source code
 
 Clone the repository with its submodule:
 
@@ -62,6 +85,10 @@ The GitHub Actions workflow `.github/workflows/mex.yml` builds and tests the
 MEX files on Linux (x86-64), Windows (x86-64) and macOS (Apple Silicon and
 Intel). The `matlab/` folder with the compiled MEX files can be downloaded, for
 each platform, from the artifacts of a workflow run.
+
+To publish a release, set the version in `meson.build` and `CITATION.cff`, then
+push the corresponding tag to GitHub (*e.g.* `v1.0`). The release is created
+only if the tests pass on all the platforms.
 
 ## Running the tests
 
