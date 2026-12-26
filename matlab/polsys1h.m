@@ -17,7 +17,6 @@ function [roots_out, info] = polsys1h(numt, coef, kdeg, varargin)
 %             kdeg(j,l,k) = degree of variable l in term k of equation j
 %
 %   Name-Value pairs:
-%     'homogeneous' - true/false, use projective transformation (default true)
 %     'scale'       - true/false, use automatic scaling (default true)
 %     'epsbig'      - path tracking tolerance (default 1e-4)
 %     'epssml'      - solution accuracy (default 1e-14)
@@ -42,7 +41,6 @@ p = inputParser;
 addRequired(p, 'numt', @(v) isnumeric(v) && isvector(v));
 addRequired(p, 'coef', @(v) isnumeric(v) && ismatrix(v));
 addRequired(p, 'kdeg', @(v) isnumeric(v) && ndims(v) <= 3);
-addParameter(p, 'homogeneous', true, @islogical);
 addParameter(p, 'scale',       true, @islogical);
 addParameter(p, 'epsbig',      1e-4, @isnumeric);
 addParameter(p, 'epssml',      1e-14, @isnumeric);
@@ -100,8 +98,9 @@ for j = 1:N
     totdg = totdg * max_deg;
 end
 
-% Build IFLG1 from options
-iflg1 = 10 * opts.homogeneous + opts.scale;
+% Build IFLG1 from options. The projective transformation is always used:
+% without it POLSYS1H writes outside of ROOTS.
+iflg1 = 10 + opts.scale;
 
 % Build IFLG2 array
 iflg2 = zeros(totdg, 1);
