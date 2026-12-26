@@ -116,5 +116,7 @@ jobs:
           path: |
             matlab
             README.md
+            LICENSE
+            CITATION.cff
             f90/LICENSE
           if-no-files-found: error

@@ -2,7 +2,7 @@
 !
 ! Written from the MathWorks documentation of the C API.
 !
-! SPDX-License-Identifier: CC0-1.0
+! SPDX-License-Identifier: MIT
 !
 ! An mxArray is an opaque object, always handled through a type(c_ptr). The
 ! procedures are bound to the interleaved complex version of the API (R2018a or

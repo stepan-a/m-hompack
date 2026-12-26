@@ -179,13 +179,17 @@ hompack/
 ## License
 
 The MATLAB wrapper code in this repository (`src/`, `matlab/`, `test/`) is
-released under the
-[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public
-domain dedication. The Fortran source code in the `f90/` submodule is copyright ACM and
+released under the [MIT License](LICENSE). The Fortran source code in the `f90/` submodule is copyright ACM and
 distributed under the
 [ACM Software License Agreement](f90/LICENSE), which only allows noncommercial
 use. The compiled MEX files contain HOMPACK90, hence this restriction also
 applies to them.
+
+## Citing
+
+If you use this software in your research, please cite it (see
+[CITATION.cff](CITATION.cff), or the "Cite this repository" button on GitHub),
+as well as the article describing HOMPACK90 (see below).
 
 ## References
 
