@@ -54,6 +54,14 @@ meson install -C build
 | Option           | Default  | Description                              |
 |------------------|----------|------------------------------------------|
 | `matlab_root`    | *(required)* | Path to the MATLAB installation      |
+| `static_runtime` | `false`  | Embed the GCC runtime in the MEX files (macOS and Windows), so that they work on machines without `gfortran` |
+
+### Continuous integration
+
+The GitHub Actions workflow `.github/workflows/mex.yml` builds and tests the
+MEX files on Linux (x86-64), Windows (x86-64) and macOS (Apple Silicon and
+Intel). The `matlab/` folder with the compiled MEX files can be downloaded, for
+each platform, from the artifacts of a workflow run.
 
 ## Running the tests
 

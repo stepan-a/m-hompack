@@ -1,0 +1,120 @@
+name: MEX files
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Last release available for Intel Macs
+  MATLAB_RELEASE: R2025b
+  # Oldest macOS version supported by this release
+  MACOSX_DEPLOYMENT_TARGET: '14.0'
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: glnxa64, os: ubuntu-24.04,   mexext: mexa64,    fc: gfortran,    shell: bash }
+          - { target: win64,   os: windows-2022,   mexext: mexw64,    fc: gfortran,    shell: 'msys2 {0}' }
+          - { target: maca64,  os: macos-15,       mexext: mexmaca64, fc: gfortran-15, shell: bash }
+          - { target: maci64,  os: macos-15-intel, mexext: mexmaci64, fc: gfortran-15, shell: bash }
+
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+
+    env:
+      FC: ${{ matrix.fc }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: ${{ env.MATLAB_RELEASE }}
+
+      - name: Set up the toolchain (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Install Meson (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: pipx install meson
+
+      # The PATH set by setup-matlab is not visible from the MSYS2 shell
+      - name: Locate MATLAB
+        shell: bash
+        run: |
+          root=$(dirname "$(dirname "$(command -v matlab)")")
+          if [ "$RUNNER_OS" = Windows ]; then root=$(cygpath -m "$root"); fi
+          echo "MATLAB_ROOT=$root" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          prefix=$PWD
+          static=true
+          if [ "$RUNNER_OS" = Windows ]; then prefix=$(cygpath -m "$PWD"); fi
+          if [ "$RUNNER_OS" = Linux ]; then static=false; fi
+          meson setup build -Dmatlab_root="$MATLAB_ROOT" -Dstatic_runtime=$static --prefix "$prefix"
+          meson compile -C build -v
+          meson install -C build
+
+      # The runners have gfortran, hence the tests would not detect a MEX file
+      # which depends on its shared libraries
+      - name: Check that the MEX files are self-contained (macOS, Windows)
+        if: runner.os != 'Linux'
+        run: |
+          for f in matlab/private/*.${{ matrix.mexext }}; do
+            if [ "$RUNNER_OS" = Windows ]; then
+              deps=$(objdump -p "$f" | grep 'DLL Name')
+            else
+              deps=$(otool -L "$f" | tail -n +2)
+            fi
+            printf '%s\n%s\n' "$f" "$deps"
+            if grep -Eq 'gfortran|quadmath|libgcc|winpthread' <<< "$deps"; then
+              echo "::error::$f depends on the shared GCC runtime"
+              exit 1
+            fi
+          done
+
+      # Not "meson test": only the MathWorks actions get a MATLAB license on the
+      # GitHub runners
+      - name: Test
+        uses: matlab-actions/run-command@v3
+        with:
+          command: addpath('matlab', 'test'); test_all
+
+      - name: Upload the MEX files
+        uses: actions/upload-artifact@v7
+        with:
+          name: m-hompack-${{ matrix.target }}
+          path: |
+            matlab
+            README.md
+            f90/LICENSE
+          if-no-files-found: error
