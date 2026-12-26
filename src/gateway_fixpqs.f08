@@ -6,7 +6,7 @@ subroutine mexFunction(nlhs, plhs, nrhs, prhs) bind(c, name='mexFunction')
   use iso_fortran_env, only: real64, int64
   use real_precision, only: r8
   use hompack90, only: fixpqs
-  use matlab_mex
+  use mex_api
   use callback_state
   implicit none
 
