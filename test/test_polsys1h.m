@@ -111,5 +111,18 @@ assert(abs(real_sols(1,2) - 2342.3) < 1.0, ...
 assert(abs(real_sols(2,2) - (-0.7883)) < 0.01, ...
     'Real solution 2: x2 expected ~-0.788, got %.6f', real_sols(2,2));
 
+% Inputs which are not doubles: x1^2 = 1, x2^2 = 4
+coef = [1, -1; 1, -4];
+kdeg = zeros(2, 2, 2);
+kdeg(1,1,1) = 2;
+kdeg(2,2,1) = 2;
+ref = polsys1h([2; 2], coef, kdeg);
+for class_name = {'int32', 'single'}
+    sol = polsys1h(cast([2; 2], class_name{1}), cast(coef, class_name{1}), cast(kdeg, class_name{1}), ...
+        'sspar', zeros(8, 1, class_name{1}));
+    assert(max(abs(sol(:) - ref(:))) < 1e-10, ...
+        'Wrong solution with inputs of class %s', class_name{1});
+end
+
 fprintf('\nPASS\n\n');
 end

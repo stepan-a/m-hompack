@@ -52,7 +52,10 @@ addParameter(p, 'paths',       'all');
 parse(p, numt, coef, kdeg, varargin{:});
 opts = p.Results;
 
-numt = numt(:);
+% The MEX file reads these arrays as doubles, any other class crashes MATLAB
+numt = double(numt(:));
+coef = double(coef);
+kdeg = double(kdeg);
 N    = length(numt);
 MAXT = max(numt);
 
@@ -111,7 +114,7 @@ else
 end
 
 % SSPAR
-sspar = opts.sspar(:);
+sspar = double(opts.sspar(:));
 if length(sspar) < 8
     sspar(end+1:8) = 0;
 end
