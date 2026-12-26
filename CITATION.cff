@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software in your research, please cite it, as well as the
+  article describing HOMPACK90.
+title: HOMPACK90 for MATLAB
+type: software
+authors:
+  - family-names: Adjemian
+    given-names: Stéphane
+version: '1.0'
+license: MIT
+repository-code: https://github.com/stepan-a/m-hompack
+references:
+  - type: article
+    title: >-
+      Algorithm 777: HOMPACK90: A Suite of Fortran 90 Codes for Globally
+      Convergent Homotopy Algorithms
+    authors:
+      - family-names: Watson
+        given-names: L. T.
+      - family-names: Sosonkina
+        given-names: M.
+      - family-names: Melville
+        given-names: R. C.
+      - family-names: Morgan
+        given-names: A. P.
+      - family-names: Walker
+        given-names: H. F.
+    journal: ACM Transactions on Mathematical Software
+    volume: 23
+    issue: 4
+    start: 514
+    end: 549
+    year: 1997
+    doi: 10.1145/279232.279235
