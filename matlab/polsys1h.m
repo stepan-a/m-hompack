@@ -23,14 +23,16 @@ function [roots_out, info] = polsys1h(numt, coef, kdeg, varargin)
 %     'sspar'       - step-size parameters, 8-vector (default zeros)
 %     'numrr'       - max restarts per path (default 10)
 %     'paths'       - which paths to track (default all);
-%                     vector of path indices, or 'all'
+%                     vector of path indices, or 'all'. The outputs
+%                     associated to the other paths are NaN
 %
 %   Outputs:
 %     roots - N x TOTDG complex matrix (solutions across paths)
 %     info  - struct with fields:
 %               lambda  - TOTDG-vector of lambda values
 %               iflg1   - global flag (input validation)
-%               iflg2   - TOTDG-vector of per-path flags
+%               iflg2   - TOTDG-vector of per-path flags (1 if the path
+%                         converged, 0 if it was not tracked)
 %               nfe     - TOTDG-vector of function evaluations
 %               arclen  - TOTDG-vector of arc lengths
 %               totdg   - total degree
@@ -141,6 +143,13 @@ end
 % Reshape ROOTS: flat 2*(N+1)*TOTDG -> 2 x (N+1) x TOTDG
 roots_raw = reshape(roots_flat, [2, N+1, totdg]);
 
+% POLSYS1H does not set the outputs of the paths which are not tracked
+skipped = iflg2 ~= -2;
+roots_raw(:, :, skipped) = NaN;
+lambda(skipped) = NaN;
+nfe(skipped) = NaN;
+arclen(skipped) = NaN;
+
 % Build complex roots: N x TOTDG
 roots_out = complex(squeeze(roots_raw(1, 1:N, :)), ...
                      squeeze(roots_raw(2, 1:N, :)));
@@ -161,7 +170,7 @@ info.z = complex(squeeze(roots_raw(1, :, :)), ...
                   squeeze(roots_raw(2, :, :)));
 
 % Warn if any paths failed
-bad = find(iflg2_out ~= 1 & iflg2_out ~= -2);
+bad = find(iflg2_out ~= 1 & ~skipped);
 if ~isempty(bad)
     warning('HOMPACK:polsys1h:pathFailed', ...
         '%d path(s) returned non-normal IFLG2 values.', length(bad));

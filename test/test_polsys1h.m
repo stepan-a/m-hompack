@@ -124,5 +124,18 @@ for class_name = {'int32', 'single'}
         'Wrong solution with inputs of class %s', class_name{1});
 end
 
+% Subset of the paths: same results for the tracked paths, NaN for the others, no warning
+[ref, ref_info] = polsys1h([2; 2], coef, kdeg);
+lastwarn('');
+[sol, info] = polsys1h([2; 2], coef, kdeg, 'paths', [1, 3]);
+assert(isempty(lastwarn), 'Unexpected warning with a subset of the paths');
+assert(isequal(info.iflg2(:)', [1, 0, 1, 0]), 'Wrong flags with a subset of the paths');
+assert(max(abs(sol(:, [1, 3]) - ref(:, [1, 3])), [], 'all') < 1e-10, ...
+    'Wrong solution with a subset of the paths');
+assert(isequal(info.nfe([1, 3]), ref_info.nfe([1, 3])), 'Wrong NFE with a subset of the paths');
+assert(all(isnan(sol(:, [2, 4])), 'all') && all(isnan(info.z(:, [2, 4])), 'all') && ...
+    all(isnan([info.lambda([2, 4]); info.nfe([2, 4]); info.arclen([2, 4])])), ...
+    'Expected NaN for the paths which are not tracked');
+
 fprintf('\nPASS\n\n');
 end
