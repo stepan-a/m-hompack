@@ -1,5 +1,10 @@
 # HOMPACK90 for MATLAB and Octave
 
+[![MEX files](https://github.com/stepan-a/m-hompack/actions/workflows/mex.yml/badge.svg?branch=master)](https://github.com/stepan-a/m-hompack/actions/workflows/mex.yml)
+[![Release](https://img.shields.io/github/v/release/stepan-a/m-hompack)](https://github.com/stepan-a/m-hompack/releases)
+[![Interface: MIT](https://img.shields.io/badge/interface-MIT-blue)](LICENSE)
+[![HOMPACK90: noncommercial use only](https://img.shields.io/badge/HOMPACK90-noncommercial_use_only-orange)](#license)
+
 MATLAB and GNU Octave MEX interface to [HOMPACK90](https://github.com/vtopt/hompack90) (ACM
 TOMS Algorithm 777), a suite of Fortran 90 subroutines for solving nonlinear
 systems of equations by globally convergent homotopy methods.

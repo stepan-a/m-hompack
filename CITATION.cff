@@ -2,11 +2,27 @@ cff-version: 1.2.0
 message: >-
   If you use this software in your research, please cite it, as well as the
   article describing HOMPACK90.
-title: HOMPACK90 for MATLAB
+title: HOMPACK90 for MATLAB and Octave
 type: software
+abstract: >-
+  MATLAB and GNU Octave MEX interface to HOMPACK90 (ACM TOMS Algorithm 777), a
+  suite of Fortran 90 subroutines for solving nonlinear systems of equations by
+  globally convergent homotopy methods. The interface is distributed under the
+  MIT license. HOMPACK90 itself is not part of it, and is distributed by the ACM
+  for noncommercial use only.
+keywords:
+  - homotopy methods
+  - continuation methods
+  - nonlinear equations
+  - polynomial systems
+  - HOMPACK90
+  - MATLAB
+  - GNU Octave
+  - Fortran
 authors:
   - family-names: Adjemian
     given-names: Stéphane
+    orcid: https://orcid.org/0009-0004-7980-0824
 version: '1.0'
 license: MIT
 repository-code: https://github.com/stepan-a/m-hompack
