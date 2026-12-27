@@ -43,7 +43,7 @@ HOMPACK90 is for noncommercial use only (see [License](#license)).
 
 ## Requirements to build from source
 
-- MATLAB (tested with R2025b) or GNU Octave (see [below](#gnu-octave))
+- MATLAB (tested with R2025b) or GNU Octave (tested with 8.4 to 11.3, see [below](#gnu-octave))
 - A Fortran compiler (`gfortran` or Intel Fortran `ifx`/`ifort`)
 - [Meson](https://mesonbuild.com/) (>= 0.56) and [Ninja](https://ninja-build.org/)
 
