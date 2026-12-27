@@ -20,17 +20,24 @@ A dedicated polynomial system solver `polsys1h` is also provided.
 
 ## Installation of the compiled MEX files
 
-No compiler is needed. Download `m-hompack-<version>.zip` from the
-[releases](https://github.com/stepan-a/m-hompack/releases), extract it, and add
-its `matlab` folder to the path:
+No compiler is needed. Download an archive from the
+[releases](https://github.com/stepan-a/m-hompack/releases):
+
+| Archive                                       | For                            |
+|-----------------------------------------------|--------------------------------|
+| `m-hompack-<version>.zip`                     | MATLAB, all platforms: Linux (x86-64), Windows (x86-64), macOS 14 or later (Apple Silicon and Intel) |
+| `m-hompack-<version>-octave-linux-x86_64.zip` | Octave on Linux (tested with 8.4 to 11.3) |
+| `m-hompack-<version>-octave-windows-x86_64.zip` | Octave 10 or later on Windows (tested with 10.3 and 11.3) |
+| `m-hompack-<version>-octave-macos-arm64.zip`  | Octave on macOS 14 or later, Apple Silicon (tested with 11.3) |
+
+Extract it, and add its `matlab` folder to the path:
 
 ```matlab
 addpath /path/to/m-hompack-<version>/matlab
 ```
 
-The archive contains the MEX files for Linux (x86-64), Windows (x86-64) and
-macOS 14 or later (Apple Silicon and Intel). They are built with MATLAB R2025b,
-and are not tested with older releases.
+The MEX files for MATLAB are built with MATLAB R2025b, and are not tested with
+older releases.
 
 On macOS, the system may block the MEX files, since they are not notarized by
 Apple. In this case, run in a terminal:
@@ -74,8 +81,7 @@ meson install -C build
 
 ### GNU Octave
 
-Compiled files are not distributed for Octave, build them from source with the
-option `octave`:
+To build the MEX files for Octave instead of MATLAB, use the option `octave`:
 
 ```bash
 meson setup build -Doctave=true --prefix $(pwd)
@@ -85,8 +91,7 @@ meson install -C build
 
 This requires `mkoctfile` (in the package `octave-dev` or `octave-devel` of some
 Linux distributions), `octave-cli` and a C compiler. The first `mkoctfile` in the
-path determines the Octave version. The functions are then used as in MATLAB. The
-MEX files may have to be rebuilt after a major update of Octave.
+path determines the Octave version. The functions are then used as in MATLAB.
 
 ### Build options
 
@@ -103,8 +108,9 @@ MEX files on Linux (x86-64), Windows (x86-64) and macOS (Apple Silicon and
 Intel). The `matlab/` folder with the compiled MEX files can be downloaded, for
 each platform, from the artifacts of a workflow run.
 
-The workflow `.github/workflows/octave.yml` does the same for GNU Octave, but does
-not provide the MEX files.
+It calls the workflow `.github/workflows/octave.yml`, which does the same for GNU
+Octave, except on Intel Macs, and tests the distributed files with several versions
+of Octave.
 
 To publish a release, set the version in `meson.build` and `CITATION.cff`, then
 push the corresponding tag to GitHub (*e.g.* `v1.0`). The release is created

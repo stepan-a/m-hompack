@@ -1,19 +1,16 @@
 name: Octave
 
+# Called by mex.yml, so that a release can use the MEX files built here
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+  # The MEX files built with the oldest version (and the oldest C library) are the
+  # distributed ones
   linux:
     name: Linux, Octave ${{ matrix.octave }}
     runs-on: ubuntu-24.04
@@ -41,13 +38,60 @@ jobs:
           meson compile -C build -v
           meson install -C build
 
+      - name: Check that the MEX files do not depend on the Octave libraries
+        shell: bash
+        run: |
+          for f in matlab/private/*.mex; do
+            deps=$(objdump -p "$f" | grep -E 'NEEDED|RPATH|RUNPATH')
+            printf '%s\n%s\n' "$f" "$deps"
+            if grep -Eq 'liboct|PATH' <<< "$deps"; then
+              echo "::error::$f depends on the Octave libraries or on a path"
+              exit 1
+            fi
+          done
+          echo "C library: $(objdump -T matlab/private/*.mex | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+
       - name: Test
         run: meson test -C build --print-errorlogs
+
+      - name: Upload the MEX files
+        if: matrix.octave == '8.4.0'
+        uses: actions/upload-artifact@v7
+        with:
+          name: octave-linux-x86_64
+          path: matlab/private/*.mex
+          if-no-files-found: error
+
+  linux-compatibility:
+    name: Linux, distributed files, Octave ${{ matrix.octave }}
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: docker.io/gnuoctave/octave:${{ matrix.octave }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        octave: ['9.4.0', '10.3.0', '11.3.0']
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: octave-linux-x86_64
+          path: matlab/private
+
+      - name: Test
+        run: octave-cli --norc --eval "addpath('matlab', 'test'); test_all"
 
   macos:
     name: macOS
     runs-on: macos-15
     timeout-minutes: 60
+
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
 
     steps:
       - uses: actions/checkout@v7
@@ -61,12 +105,30 @@ jobs:
 
       - name: Build
         run: |
-          meson setup build -Doctave=true --prefix "$PWD"
+          meson setup build -Doctave=true -Dstatic_runtime=true --prefix "$PWD"
           meson compile -C build -v
           meson install -C build
 
+      - name: Check that the MEX files are self-contained
+        run: |
+          for f in matlab/private/*.mex; do
+            deps=$(otool -L "$f" | tail -n +2)
+            printf '%s\n%s\n' "$f" "$deps"
+            if grep -v '/usr/lib/' <<< "$deps"; then
+              echo "::error::$f depends on libraries which are not part of macOS"
+              exit 1
+            fi
+          done
+
       - name: Test
         run: meson test -C build --print-errorlogs
+
+      - name: Upload the MEX files
+        uses: actions/upload-artifact@v7
+        with:
+          name: octave-macos-arm64
+          path: matlab/private/*.mex
+          if-no-files-found: error
 
   windows:
     name: Windows
@@ -96,9 +158,79 @@ jobs:
 
       - name: Build
         run: |
-          meson setup build -Doctave=true --prefix "$(cygpath -m "$PWD")"
+          meson setup build -Doctave=true -Dstatic_runtime=true --prefix "$(cygpath -m "$PWD")"
           meson compile -C build -v
           meson install -C build
 
+      - name: Check that the MEX files are self-contained
+        run: |
+          for f in matlab/private/*.mex; do
+            deps=$(objdump -p "$f" | grep 'DLL Name')
+            printf '%s\n%s\n' "$f" "$deps"
+            if grep -Eq 'gfortran|quadmath|libgcc|winpthread' <<< "$deps"; then
+              echo "::error::$f depends on the shared GCC runtime"
+              exit 1
+            fi
+          done
+
       - name: Test
         run: meson test -C build --print-errorlogs
+
+      - name: Upload the MEX files
+        uses: actions/upload-artifact@v7
+        with:
+          name: octave-windows-x86_64
+          path: matlab/private/*.mex
+          if-no-files-found: error
+
+  # Most Windows users have the version from octave.org, not the one from MSYS2
+  windows-compatibility:
+    name: Windows, distributed files, octave.org ${{ matrix.octave }}
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - octave: '10.3.0'
+            sha256: 4595b055c73de090839f5b86f289b0ac22b69549676b3452252306fffdc37ac6
+          - octave: '11.3.0'
+            sha256: fd3cf0e885467a15211b8ceded42800432a5462481324d49a896ef257e05d1a0
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      OCTAVE_DIR: octave-${{ matrix.octave }}-w64
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: octave-windows-x86_64
+          path: matlab/private
+
+      - name: Restore the Octave archive
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.OCTAVE_DIR }}.7z
+          key: ${{ env.OCTAVE_DIR }}-${{ matrix.sha256 }}
+
+      - name: Download Octave
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: curl -fL --retry 3 -o "$OCTAVE_DIR.7z" "https://ftpmirror.gnu.org/gnu/octave/windows/$OCTAVE_DIR.7z"
+
+      - name: Extract Octave
+        run: |
+          echo "${{ matrix.sha256 }} *$OCTAVE_DIR.7z" | sha256sum -c -
+          7z x -y -bso0 -bsp0 "$OCTAVE_DIR.7z"
+
+      - name: Test
+        run: |
+          export PATH="$PWD/$OCTAVE_DIR/mingw64/bin:$PWD/$OCTAVE_DIR/usr/bin:$PATH"
+          octave-cli --norc --eval "disp(version); addpath('matlab', 'test'); test_all"

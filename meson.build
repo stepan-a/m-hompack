@@ -57,19 +57,28 @@ if octave
   add_languages('c', native: false)
   mkoctfile = find_program('mkoctfile')
 
-  # The MEX functions are in liboctmex since Octave 10, in liboctinterp before
-  octave_version = run_command(mkoctfile, '-p', 'OCTAVE_VERSION', check: true).stdout().strip()
-  mex_library = octave_version.version_compare('>= 10') ? 'LIBOCTMEX' : 'LIBOCTINTERP'
-
   octave_config = {}
-  foreach var : ['OCTINCLUDEDIR', 'OCTLIBDIR', mex_library]
+  foreach var : ['OCTAVE_VERSION', 'OCTINCLUDEDIR', 'OCTLIBDIR', 'LIBOCTINTERP']
     octave_config += {var: run_command(mkoctfile, '-p', var, check: true).stdout().strip()}
   endforeach
+
+  # The MEX functions are found in the running Octave when a MEX file is loaded. It
+  # is not linked to the Octave libraries, except on Windows where this is required,
+  # so that it does not depend on the version of Octave or on its location.
+  if host_machine.system() == 'windows'
+    # In a separate library since Octave 10
+    mex_library = octave_config['OCTAVE_VERSION'].version_compare('>= 10') ? '-loctmex' : octave_config['LIBOCTINTERP']
+    octave_link_args = ['-L' + octave_config['OCTLIBDIR'], mex_library]
+  elif host_machine.system() == 'darwin'
+    octave_link_args = ['-Wl,-undefined,dynamic_lookup']
+  else
+    octave_link_args = []
+  endif
 
   mex_deps = [
     declare_dependency(
       include_directories: include_directories(octave_config['OCTINCLUDEDIR']),
-      link_args: ['-L' + octave_config['OCTLIBDIR'], octave_config[mex_library]],
+      link_args: octave_link_args,
     ),
   ]
 
@@ -170,6 +179,7 @@ mex_kwargs = {
   'dependencies': mex_deps,
   'link_args': mex_link_args,
   'link_with': core_lib,
+  'link_language': 'fortran',
   'name_prefix': '',
   'name_suffix': mex_ext,
   'install': true,
