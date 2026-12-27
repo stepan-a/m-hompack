@@ -24,6 +24,8 @@ authors:
     given-names: Stéphane
     orcid: https://orcid.org/0009-0004-7980-0824
 version: '1.0'
+# DOI for all versions
+doi: 10.5281/zenodo.25684919
 license: MIT
 repository-code: https://github.com/stepan-a/m-hompack
 references:
