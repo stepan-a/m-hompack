@@ -2,6 +2,7 @@
 
 [![MEX files](https://github.com/stepan-a/m-hompack/actions/workflows/mex.yml/badge.svg?branch=master)](https://github.com/stepan-a/m-hompack/actions/workflows/mex.yml)
 [![Release](https://img.shields.io/github/v/release/stepan-a/m-hompack)](https://github.com/stepan-a/m-hompack/releases)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25684919-blue)](https://doi.org/10.5281/zenodo.25684919)
 [![Interface: MIT](https://img.shields.io/badge/interface-MIT-blue)](LICENSE)
 [![HOMPACK90: noncommercial use only](https://img.shields.io/badge/HOMPACK90-noncommercial_use_only-orange)](#license)
 
