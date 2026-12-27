@@ -4,4 +4,5 @@
 *.mexmaci64
 *.mexmaca64
 *.mexw64
+*.mex
 private/
