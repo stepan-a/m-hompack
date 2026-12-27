@@ -1,0 +1,8 @@
+{
+  global:
+    mexFunction;
+    __octave_mex_soversion__;
+    __mx_has_interleaved_complex__;
+  local:
+    *;
+};

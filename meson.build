@@ -6,12 +6,14 @@ project('hompack90-matlab', 'fortran',
 fc = meson.get_compiler('fortran')
 
 # ==================================================================
-# MATLAB configuration
+# MATLAB or Octave configuration
 # ==================================================================
 
+octave = get_option('octave')
+
 matlab_root = get_option('matlab_root')
-if matlab_root == ''
-  error('matlab_root option must be set. Use -Dmatlab_root=/path/to/MATLAB/R2025b')
+if matlab_root == '' and not octave
+  error('matlab_root option must be set. Use -Dmatlab_root=/path/to/MATLAB/R2025b (or -Doctave=true for GNU Octave)')
 endif
 
 # Platform-specific paths and MEX extension
@@ -28,6 +30,10 @@ else
   error('Unsupported platform: ' + host_machine.system())
 endif
 
+if octave
+  mex_ext = 'mex'
+endif
+
 matlab_lib_dir = matlab_root / 'bin' / matlab_arch
 
 # ==================================================================
@@ -36,7 +42,7 @@ matlab_lib_dir = matlab_root / 'bin' / matlab_arch
 
 # On Windows, the BLAS and LAPACK symbols exported by the MATLAB libraries have
 # no trailing underscore
-if host_machine.system() == 'windows' and fc.get_id() == 'gcc'
+if host_machine.system() == 'windows' and fc.get_id() == 'gcc' and not octave
   add_project_arguments('-fno-underscoring', language: 'fortran')
 endif
 
@@ -44,23 +50,60 @@ endif
 # (handles GCC -std=legacy, Intel -stand none, etc. automatically)
 
 # ==================================================================
-# MATLAB libraries
+# MATLAB or Octave libraries
 # ==================================================================
 
-libmex     = fc.find_library('mex',      dirs: matlab_lib_dir)
-libmx      = fc.find_library('mx',       dirs: matlab_lib_dir)
-libmwblas  = fc.find_library('mwblas',   dirs: matlab_lib_dir)
-libmwlapack = fc.find_library('mwlapack', dirs: matlab_lib_dir)
+if octave
+  add_languages('c', native: false)
+  mkoctfile = find_program('mkoctfile')
 
-# Symbol export: mexFunction (C convention, via bind(c, name='mexFunction'))
-if host_machine.system() == 'linux'
-  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
-  mex_link_args = ['-Wl,--version-script,' + version_map]
-elif host_machine.system() == 'darwin'
-  version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
-  mex_link_args = ['-Wl,-exported_symbols_list,' + version_map]
+  # The MEX functions are in liboctmex since Octave 10, in liboctinterp before
+  octave_version = run_command(mkoctfile, '-p', 'OCTAVE_VERSION', check: true).stdout().strip()
+  mex_library = octave_version.version_compare('>= 10') ? 'LIBOCTMEX' : 'LIBOCTINTERP'
+
+  octave_config = {}
+  foreach var : ['OCTINCLUDEDIR', 'OCTLIBDIR', mex_library]
+    octave_config += {var: run_command(mkoctfile, '-p', var, check: true).stdout().strip()}
+  endforeach
+
+  mex_deps = [
+    declare_dependency(
+      include_directories: include_directories(octave_config['OCTINCLUDEDIR']),
+      link_args: ['-L' + octave_config['OCTLIBDIR'], octave_config[mex_library]],
+    ),
+  ]
+
+  # Export mexFunction and the two symbols read by Octave. The other symbols must
+  # be hidden: the BLAS and LAPACK routines have the same names as the ones already
+  # loaded by Octave, which use 32-bit integers.
+  export_file = meson.current_source_dir() / 'src' / 'octave'
+  if host_machine.system() == 'linux'
+    mex_link_args = ['-Wl,--version-script,' + export_file + '.map']
+  elif host_machine.system() == 'darwin'
+    mex_link_args = []
+    foreach symbol : ['mexFunction', '__octave_mex_soversion__', '__mx_has_interleaved_complex__']
+      mex_link_args += '-Wl,-exported_symbol,_' + symbol
+    endforeach
+  else
+    mex_link_args = [export_file + '.def']
+  endif
 else
-  mex_link_args = [matlab_root / 'extern' / 'lib' / matlab_arch / 'mingw64' / 'mexFunction.def']
+  libmex     = fc.find_library('mex',      dirs: matlab_lib_dir)
+  libmx      = fc.find_library('mx',       dirs: matlab_lib_dir)
+  libmwblas  = fc.find_library('mwblas',   dirs: matlab_lib_dir)
+  libmwlapack = fc.find_library('mwlapack', dirs: matlab_lib_dir)
+  mex_deps = [libmex, libmx, libmwblas, libmwlapack]
+
+  # Symbol export: mexFunction (C convention, via bind(c, name='mexFunction'))
+  if host_machine.system() == 'linux'
+    version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
+    mex_link_args = ['-Wl,--version-script,' + version_map]
+  elif host_machine.system() == 'darwin'
+    version_map = matlab_root / 'extern' / 'lib' / matlab_arch / 'mexFunction.map'
+    mex_link_args = ['-Wl,-exported_symbols_list,' + version_map]
+  else
+    mex_link_args = [matlab_root / 'extern' / 'lib' / matlab_arch / 'mingw64' / 'mexFunction.def']
+  endif
 endif
 
 # Embed the GCC runtime, so that the MEX files work on machines without gfortran.
@@ -82,8 +125,16 @@ endif
 # Upstream HOMPACK90 (compiled once, warnings suppressed)
 # ==================================================================
 
+core_sources = files('f90' / 'src' / 'HOMPACK90.f')
+
+# Octave usually comes with BLAS and LAPACK libraries using 32-bit integers, use
+# the routines distributed with HOMPACK90 instead.
+if octave
+  core_sources += files('f90' / 'src' / 'LAPACK.f')
+endif
+
 core_lib = static_library('hompack90_core',
-  files('f90' / 'src' / 'HOMPACK90.f'),
+  core_sources,
   fortran_args: ['-w', '-fdefault-integer-8'],
 )
 
@@ -93,6 +144,9 @@ core_lib = static_library('hompack90_core',
 
 # MEX API module (Fortran 2008 / ISO_C_BINDING)
 mex_api_src = files('src' / 'mex_api.f08')
+if octave
+  mex_api_src += files('src' / 'octave.c')
+endif
 
 dense_sources = mex_api_src + files(
   'src' / 'callback_module.f08',
@@ -113,7 +167,7 @@ polsys_sources = files(
 # ==================================================================
 
 mex_kwargs = {
-  'dependencies': [libmex, libmx, libmwblas, libmwlapack],
+  'dependencies': mex_deps,
   'link_args': mex_link_args,
   'link_with': core_lib,
   'name_prefix': '',
@@ -150,12 +204,18 @@ mex_targets += shared_module('polsys1h_mex',
 # Tests
 # ==================================================================
 
-matlab_exe = find_program(matlab_root / 'bin' / 'matlab')
+if octave
+  test_exe = find_program('octave-cli')
+  test_args = ['--norc', '--eval']
+else
+  test_exe = find_program(matlab_root / 'bin' / 'matlab')
+  test_args = ['-batch']
+endif
 src = meson.project_source_root()
 
 foreach t : ['fixpnf', 'fixpqf', 'fixpdf', 'polsys1h', 'sparse']
-  test(t, matlab_exe,
-    args: ['-batch', 'addpath(\'' + src / 'matlab' + '\',\'' + src / 'test' + '\'); test_' + t],
+  test(t, test_exe,
+    args: test_args + ['addpath(\'' + src / 'matlab' + '\',\'' + src / 'test' + '\'); test_' + t],
     depends: mex_targets,
     timeout: 60,
   )

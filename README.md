@@ -1,6 +1,6 @@
-# HOMPACK90 for MATLAB
+# HOMPACK90 for MATLAB and Octave
 
-MATLAB MEX interface to [HOMPACK90](https://github.com/vtopt/hompack90) (ACM
+MATLAB and GNU Octave MEX interface to [HOMPACK90](https://github.com/vtopt/hompack90) (ACM
 TOMS Algorithm 777), a suite of Fortran 90 subroutines for solving nonlinear
 systems of equations by globally convergent homotopy methods.
 
@@ -43,7 +43,7 @@ HOMPACK90 is for noncommercial use only (see [License](#license)).
 
 ## Requirements to build from source
 
-- MATLAB (tested with R2025b)
+- MATLAB (tested with R2025b) or GNU Octave (see [below](#gnu-octave))
 - A Fortran compiler (`gfortran` or Intel Fortran `ifx`/`ifort`)
 - [Meson](https://mesonbuild.com/) (>= 0.56) and [Ninja](https://ninja-build.org/)
 
@@ -72,11 +72,28 @@ meson compile -C build
 meson install -C build
 ```
 
+### GNU Octave
+
+Compiled files are not distributed for Octave, build them from source with the
+option `octave`:
+
+```bash
+meson setup build -Doctave=true --prefix $(pwd)
+meson compile -C build
+meson install -C build
+```
+
+This requires `mkoctfile` (in the package `octave-dev` or `octave-devel` of some
+Linux distributions), `octave-cli` and a C compiler. The first `mkoctfile` in the
+path determines the Octave version. The functions are then used as in MATLAB. The
+MEX files may have to be rebuilt after a major update of Octave.
+
 ### Build options
 
 | Option           | Default  | Description                              |
 |------------------|----------|------------------------------------------|
-| `matlab_root`    | *(required)* | Path to the MATLAB installation      |
+| `matlab_root`    | *(required for MATLAB)* | Path to the MATLAB installation |
+| `octave`         | `false`  | Build the MEX files for GNU Octave instead of MATLAB |
 | `static_runtime` | `false`  | Embed the GCC runtime in the MEX files (macOS and Windows), so that they work on machines without `gfortran` |
 
 ### Continuous integration
@@ -85,6 +102,9 @@ The GitHub Actions workflow `.github/workflows/mex.yml` builds and tests the
 MEX files on Linux (x86-64), Windows (x86-64) and macOS (Apple Silicon and
 Intel). The `matlab/` folder with the compiled MEX files can be downloaded, for
 each platform, from the artifacts of a workflow run.
+
+The workflow `.github/workflows/octave.yml` does the same for GNU Octave, but does
+not provide the MEX files.
 
 To publish a release, set the version in `meson.build` and `CITATION.cff`, then
 push the corresponding tag to GitHub (*e.g.* `v1.0`). The release is created
@@ -192,6 +212,7 @@ hompack/
 ├── meson_options.txt    Build options
 ├── src/                 MEX gateway sources
 │   ├── mex_api.f08      Fortran 2008 MEX API bindings
+│   ├── octave.*         MATLAB symbols and exports for GNU Octave
 │   ├── gateway_*.f08    MEX entry points
 │   └── callback*.f08    MATLAB↔Fortran callback layer
 ├── matlab/              MATLAB wrapper functions

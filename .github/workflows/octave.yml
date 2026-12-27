@@ -1,0 +1,104 @@
+name: Octave
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux, Octave ${{ matrix.octave }}
+    runs-on: ubuntu-24.04
+    container: docker.io/gnuoctave/octave:${{ matrix.octave }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        octave: ['8.4.0', '9.4.0', '10.3.0', '11.3.0']
+
+    steps:
+      - name: Install the toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc gfortran git meson ninja-build
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build
+        run: |
+          meson setup build -Doctave=true --prefix "$PWD"
+          meson compile -C build -v
+          meson install -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
+
+  macos:
+    name: macOS
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install Octave and the toolchain
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install octave meson
+
+      - name: Build
+        run: |
+          meson setup build -Doctave=true --prefix "$PWD"
+          meson compile -C build -v
+          meson install -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
+
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install Octave and the toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-octave
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Build
+        run: |
+          meson setup build -Doctave=true --prefix "$(cygpath -m "$PWD")"
+          meson compile -C build -v
+          meson install -C build
+
+      - name: Test
+        run: meson test -C build --print-errorlogs
