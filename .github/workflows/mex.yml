@@ -122,10 +122,13 @@ jobs:
             f90/LICENSE
           if-no-files-found: error
 
+  octave:
+    uses: ./.github/workflows/octave.yml
+
   # Runs only for tags, once the MEX files are built and tested on all platforms
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, octave]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -135,42 +138,64 @@ jobs:
         with:
           submodules: true
 
-      - name: Download the MEX files
+      - name: Download the MEX files for MATLAB
         uses: actions/download-artifact@v8
         with:
           path: artifacts
           pattern: m-hompack-*
 
-      - name: Make the archive
+      - name: Download the MEX files for Octave
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts-octave
+          pattern: octave-*
+
+      - name: Make the archives
         run: |
           version=${GITHUB_REF_NAME#v}
           if ! grep -q "version: '$version'," meson.build; then
             echo "::error::Tag $GITHUB_REF_NAME does not match the version in meson.build"
             exit 1
           fi
-          dir=m-hompack-$version
-          mkdir -p "$dir/matlab/private"
-          cp matlab/*.m "$dir/matlab/"
-          cp artifacts/*/matlab/private/*.mex* "$dir/matlab/private/"
-          cp README.md LICENSE CITATION.cff "$dir/"
-          cp f90/LICENSE "$dir/LICENSE-HOMPACK90"
+          # Usage: archive <name> <number of MEX files> <MEX files>
+          archive() {
+            local dir=$1 number=$2
+            shift 2
+            mkdir -p "$dir/matlab/private"
+            cp matlab/*.m "$dir/matlab/"
+            cp "$@" "$dir/matlab/private/"
+            cp README.md LICENSE CITATION.cff "$dir/"
+            cp f90/LICENSE "$dir/LICENSE-HOMPACK90"
+            test "$(ls "$dir/matlab/private" | wc -l)" -eq "$number"
+            zip -qr "$dir.zip" "$dir"
+          }
           # Seven MEX files for each of the four platforms
-          test "$(ls "$dir/matlab/private" | wc -l)" -eq 28
-          zip -qr "$dir.zip" "$dir"
+          archive "m-hompack-$version" 28 artifacts/*/matlab/private/*.mex*
+          # The extension is the same on all platforms with Octave, hence one
+          # archive for each of them
+          for target in linux-x86_64 windows-x86_64 macos-arm64; do
+            archive "m-hompack-$version-octave-$target" 7 "artifacts-octave/octave-$target"/*.mex
+          done
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<EOF
-          MEX files for Linux (x86-64), Windows (x86-64) and macOS 14 or later
-          (Apple Silicon and Intel), built with MATLAB $MATLAB_RELEASE. See the
-          README for the installation.
+          **MATLAB:** the archive without suffix contains the MEX files for Linux
+          (x86-64), Windows (x86-64) and macOS 14 or later (Apple Silicon and Intel),
+          built with MATLAB $MATLAB_RELEASE.
+
+          **GNU Octave:** one archive for each platform, for Octave 8.4 or later on
+          Linux (x86-64), 10 or later on Windows (x86-64), and 11 on macOS 14 or later
+          (Apple Silicon).
+
+          See the README for the installation.
 
           **Noncommercial use only:** the interface is under the MIT license, but the
           MEX files contain HOMPACK90, distributed under the ACM Software License
           Agreement.
           EOF
           version=${GITHUB_REF_NAME#v}
-          gh release create "$GITHUB_REF_NAME" "m-hompack-$version.zip" \
-            --verify-tag --title "HOMPACK90 for MATLAB $version" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "m-hompack-$version"*.zip \
+            --verify-tag --title "HOMPACK90 for MATLAB and Octave $version" --notes-file notes.md
