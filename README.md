@@ -23,17 +23,20 @@ A dedicated polynomial system solver `polsys1h` is also provided.
 No compiler is needed. Download an archive from the
 [releases](https://github.com/stepan-a/m-hompack/releases):
 
-| Archive                                       | For                            |
-|-----------------------------------------------|--------------------------------|
-| `m-hompack-<version>.zip`                     | MATLAB, all platforms: Linux (x86-64), Windows (x86-64), macOS 14 or later (Apple Silicon and Intel) |
-| `m-hompack-<version>-octave-linux-x86_64.zip` | Octave on Linux (tested with 8.4 to 11.3) |
+| Archive                                  | For                                 |
+|------------------------------------------|-------------------------------------|
+| `m-hompack-<version>-matlab-linux-x86_64.zip`   | MATLAB on Linux              |
+| `m-hompack-<version>-matlab-windows-x86_64.zip` | MATLAB on Windows            |
+| `m-hompack-<version>-matlab-macos-arm64.zip`    | MATLAB on macOS 14 or later, Apple Silicon |
+| `m-hompack-<version>-matlab-macos-x86_64.zip`   | MATLAB on macOS 14 or later, Intel |
+| `m-hompack-<version>-octave-linux-x86_64.zip`   | Octave on Linux (tested with 8.4 to 11.3) |
 | `m-hompack-<version>-octave-windows-x86_64.zip` | Octave 10 or later on Windows (tested with 10.3 and 11.3) |
-| `m-hompack-<version>-octave-macos-arm64.zip`  | Octave on macOS 14 or later, Apple Silicon (tested with 11.3) |
+| `m-hompack-<version>-octave-macos-arm64.zip`    | Octave on macOS 14 or later, Apple Silicon (tested with 11.3) |
 
 Extract it, and add its `matlab` folder to the path:
 
 ```matlab
-addpath /path/to/m-hompack-<version>/matlab
+addpath /path/to/m-hompack-<version>-<target>/matlab
 ```
 
 The MEX files for MATLAB are built with MATLAB R2025b, and are not tested with
@@ -43,7 +46,7 @@ On macOS, the system may block the MEX files, since they are not notarized by
 Apple. In this case, run in a terminal:
 
 ```bash
-xattr -dr com.apple.quarantine /path/to/m-hompack-<version>
+xattr -dr com.apple.quarantine /path/to/m-hompack-<version>-<target>
 ```
 
 HOMPACK90 is for noncommercial use only (see [License](#license)).

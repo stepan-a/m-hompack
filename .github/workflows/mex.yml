@@ -157,24 +157,24 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match the version in meson.build"
             exit 1
           fi
-          # Usage: archive <name> <number of MEX files> <MEX files>
+          # Usage: archive <suffix> <MEX files>
           archive() {
-            local dir=$1 number=$2
-            shift 2
+            local dir=m-hompack-$version-$1
+            shift
             mkdir -p "$dir/matlab/private"
             cp matlab/*.m "$dir/matlab/"
             cp "$@" "$dir/matlab/private/"
             cp README.md LICENSE CITATION.cff "$dir/"
             cp f90/LICENSE "$dir/LICENSE-HOMPACK90"
-            test "$(ls "$dir/matlab/private" | wc -l)" -eq "$number"
+            test "$(ls "$dir/matlab/private" | wc -l)" -eq 7
             zip -qr "$dir.zip" "$dir"
           }
-          # Seven MEX files for each of the four platforms
-          archive "m-hompack-$version" 28 artifacts/*/matlab/private/*.mex*
-          # The extension is the same on all platforms with Octave, hence one
-          # archive for each of them
+          archive matlab-linux-x86_64 artifacts/m-hompack-glnxa64/matlab/private/*.mexa64
+          archive matlab-windows-x86_64 artifacts/m-hompack-win64/matlab/private/*.mexw64
+          archive matlab-macos-arm64 artifacts/m-hompack-maca64/matlab/private/*.mexmaca64
+          archive matlab-macos-x86_64 artifacts/m-hompack-maci64/matlab/private/*.mexmaci64
           for target in linux-x86_64 windows-x86_64 macos-arm64; do
-            archive "m-hompack-$version-octave-$target" 7 "artifacts-octave/octave-$target"/*.mex
+            archive "octave-$target" "artifacts-octave/octave-$target"/*.mex
           done
 
       - name: Create the release
@@ -182,13 +182,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<EOF
-          **MATLAB:** the archive without suffix contains the MEX files for Linux
-          (x86-64), Windows (x86-64) and macOS 14 or later (Apple Silicon and Intel),
-          built with MATLAB $MATLAB_RELEASE.
+          One archive for each platform:
 
-          **GNU Octave:** one archive for each platform, for Octave 8.4 or later on
-          Linux (x86-64), 10 or later on Windows (x86-64), and 11 on macOS 14 or later
-          (Apple Silicon).
+          - **MATLAB:** Linux (x86-64), Windows (x86-64) and macOS 14 or later (Apple
+            Silicon: arm64, Intel: x86_64), built with MATLAB $MATLAB_RELEASE.
+          - **GNU Octave:** 8.4 or later on Linux (x86-64), 10 or later on Windows
+            (x86-64), and 11 on macOS 14 or later (Apple Silicon).
 
           See the README for the installation.
 
@@ -197,5 +196,5 @@ jobs:
           Agreement.
           EOF
           version=${GITHUB_REF_NAME#v}
-          gh release create "$GITHUB_REF_NAME" "m-hompack-$version"*.zip \
+          gh release create "$GITHUB_REF_NAME" "m-hompack-$version"-*.zip \
             --verify-tag --title "HOMPACK90 for MATLAB and Octave $version" --notes-file notes.md
