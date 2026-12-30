@@ -122,7 +122,7 @@ Octave, except on Intel Macs, and tests the distributed files with several versi
 of Octave.
 
 To publish a release, set the version in `meson.build` and `CITATION.cff`, then
-push the corresponding tag to GitHub (*e.g.* `v1.0`). The release is created
+push the corresponding tag to GitHub (*e.g.* `v1.1`). The release is created
 only if the tests pass on all the platforms.
 
 ## Running the tests

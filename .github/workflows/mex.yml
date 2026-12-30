@@ -85,6 +85,20 @@ jobs:
           meson compile -C build -v
           meson install -C build
 
+      # The MATLAB libraries must be recorded by name: with the path they have on
+      # the runner, the MEX files would not load on another machine
+      - name: Check that the MEX files do not depend on a path (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          for f in matlab/private/*.${{ matrix.mexext }}; do
+            deps=$(objdump -p "$f" | grep -E 'NEEDED|RPATH|RUNPATH')
+            printf '%s\n%s\n' "$f" "$deps"
+            if grep -Eq '/|PATH' <<< "$deps"; then
+              echo "::error::$f depends on a path"
+              exit 1
+            fi
+          done
+
       # The runners have gfortran, hence the tests would not detect a MEX file
       # which depends on its shared libraries
       - name: Check that the MEX files are self-contained (macOS, Windows)
@@ -100,6 +114,14 @@ jobs:
             if grep -Eq 'gfortran|quadmath|libgcc|winpthread' <<< "$deps"; then
               echo "::error::$f depends on the shared GCC runtime"
               exit 1
+            fi
+            if [ "$RUNNER_OS" = macOS ]; then
+              rpaths=$(otool -l "$f" | grep -A2 LC_RPATH | grep path || true)
+              printf '%s\n' "$rpaths"
+              if [ -n "$rpaths" ]; then
+                echo "::error::$f has search paths"
+                exit 1
+              fi
             fi
           done
 
