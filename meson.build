@@ -1,5 +1,5 @@
 project('hompack90-matlab', 'fortran',
-        version: '1.0',
+        version: '1.1',
         meson_version: '>= 0.56.0',
         default_options: ['buildtype=release', 'fortran_std=legacy'])
 
@@ -97,11 +97,18 @@ if octave
     mex_link_args = [export_file + '.def']
   endif
 else
-  libmex     = fc.find_library('mex',      dirs: matlab_lib_dir)
-  libmx      = fc.find_library('mx',       dirs: matlab_lib_dir)
-  libmwblas  = fc.find_library('mwblas',   dirs: matlab_lib_dir)
-  libmwlapack = fc.find_library('mwlapack', dirs: matlab_lib_dir)
-  mex_deps = [libmex, libmx, libmwblas, libmwlapack]
+  mex_deps = []
+  foreach lib : ['mex', 'mx', 'mwblas', 'mwlapack']
+    dep = fc.find_library(lib, dirs: matlab_lib_dir)
+    # The MATLAB libraries have no SONAME on Linux: linked by their full path, as
+    # Meson does for a library found in a directory, they are recorded with this
+    # path in the MEX file, which then loads only where MATLAB is installed in the
+    # same place.
+    if host_machine.system() == 'linux'
+      dep = declare_dependency(link_args: ['-L' + matlab_lib_dir, '-l' + lib])
+    endif
+    mex_deps += dep
+  endforeach
 
   # Symbol export: mexFunction (C convention, via bind(c, name='mexFunction'))
   if host_machine.system() == 'linux'
