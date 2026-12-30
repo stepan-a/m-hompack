@@ -115,6 +115,14 @@ jobs:
               echo "::error::$f depends on the shared GCC runtime"
               exit 1
             fi
+            if [ "$RUNNER_OS" = macOS ]; then
+              rpaths=$(otool -l "$f" | grep -A2 LC_RPATH | grep path || true)
+              printf '%s\n' "$rpaths"
+              if [ -n "$rpaths" ]; then
+                echo "::error::$f has search paths"
+                exit 1
+              fi
+            fi
           done
 
       # Not "meson test": only the MathWorks actions get a MATLAB license on the

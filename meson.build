@@ -131,6 +131,11 @@ if get_option('static_runtime')
   else
     mex_link_args += ['-static-libgfortran', '-static-libquadmath', '-static-libgcc']
   endif
+  # On macOS, GCC adds its own library directories to the search paths of the MEX
+  # file, for a runtime which is not looked up when linked statically.
+  if host_machine.system() == 'darwin'
+    mex_link_args += fc.get_supported_link_arguments('-nodefaultrpaths')
+  endif
   if host_machine.system() == 'windows'
     mex_link_args += ['-Wl,-Bstatic,--whole-archive', '-lwinpthread',
                       '-Wl,-Bdynamic,--no-whole-archive']

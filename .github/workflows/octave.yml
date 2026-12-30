@@ -118,6 +118,12 @@ jobs:
               echo "::error::$f depends on libraries which are not part of macOS"
               exit 1
             fi
+            rpaths=$(otool -l "$f" | grep -A2 LC_RPATH | grep path || true)
+            printf '%s\n' "$rpaths"
+            if [ -n "$rpaths" ]; then
+              echo "::error::$f has search paths"
+              exit 1
+            fi
           done
 
       - name: Test
