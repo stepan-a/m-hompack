@@ -32,6 +32,10 @@ function [x, lambda, info] = fixpqf(x0, f, fjac, varargin)
 
 % --- Parse inputs ---
 p = inputParser;
+% With partial matching, Octave takes 'a' for another parameter
+if exist('OCTAVE_VERSION', 'builtin')
+    p.PartialMatching = false;
+end
 addRequired(p, 'x0',   @(v) isnumeric(v) && isvector(v));
 addRequired(p, 'f',    @(v) isa(v, 'function_handle'));
 addRequired(p, 'fjac', @(v) isa(v, 'function_handle'));

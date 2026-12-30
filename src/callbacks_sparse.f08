@@ -35,6 +35,7 @@ subroutine f(x, v)
   status = mexCallMATLAB(1_c_int, plhs_call, 2_c_int, prhs_call, 'feval')
   if (status /= 0) call mexErrMsgTxt('HOMPACK:F: MATLAB callback failed')
 
+  call cb_vector(plhs_call(1), n, 'F')
   v_data => mxGetDoubles(plhs_call(1))
   v(1:n) = v_data(1:n)
 
@@ -97,10 +98,13 @@ subroutine fjacs(x)
   if (status /= 0) call mexErrMsgTxt('HOMPACK:FJACS: MATLAB callback failed')
 
   ! Get sparse data directly via typed pointers (no TRANSFER hack)
+  call cb_matrix(plhs_call(1), n, n, .true., 'FJACS')
   jc => mxGetJc(plhs_call(1))      ! N+1 entries, 0-based
   ir => mxGetIr(plhs_call(1))      ! nnz entries, 0-based row indices
   vals => mxGetDoubles(plhs_call(1))
   nnz = int(jc(n+1))
+  if (nnz > size(colpos, kind=int64)) &
+       call mexErrMsgTxt('HOMPACK:FJACS: the matrix has more nonzero elements than LENQR')
 
   ! Convert CSC -> CSR
   ! Step 1: Count entries per row
@@ -170,6 +174,7 @@ subroutine rho(a, lambda, x, v)
   status = mexCallMATLAB(1_c_int, plhs_call, 4_c_int, prhs_call, 'feval')
   if (status /= 0) call mexErrMsgTxt('HOMPACK:RHO: MATLAB callback failed')
 
+  call cb_vector(plhs_call(1), n, 'RHO')
   v_data => mxGetDoubles(plhs_call(1));  v(1:n) = v_data(1:n)
 
   call mxDestroyArray(prhs_call(1))
@@ -209,6 +214,7 @@ subroutine rhoa(a, lambda, x)
   status = mexCallMATLAB(1_c_int, plhs_call, 3_c_int, prhs_call, 'feval')
   if (status /= 0) call mexErrMsgTxt('HOMPACK:RHOA: MATLAB callback failed')
 
+  call cb_vector(plhs_call(1), n, 'RHOA')
   a_data => mxGetDoubles(plhs_call(1));  a(1:n) = a_data(1:n)
 
   call mxDestroyArray(prhs_call(1))
@@ -277,10 +283,13 @@ subroutine rhojs(a, lambda, x)
   if (status /= 0) call mexErrMsgTxt('HOMPACK:RHOJS: MATLAB callback failed')
 
   ! Get sparse data directly via typed pointers
+  call cb_matrix(plhs_call(1), n, ncols, .true., 'RHOJS')
   jc => mxGetJc(plhs_call(1))
   ir => mxGetIr(plhs_call(1))
   vals => mxGetDoubles(plhs_call(1))
   nnz = int(jc(ncols + 1))
+  if (nnz > size(colpos, kind=int64)) &
+       call mexErrMsgTxt('HOMPACK:RHOJS: the matrix has more nonzero elements than LENQR')
 
   ! Convert CSC -> CSR
   allocate(row_count(n))

@@ -235,7 +235,7 @@ else
 endif
 src = meson.project_source_root()
 
-foreach t : ['fixpnf', 'fixpqf', 'fixpdf', 'polsys1h', 'sparse']
+foreach t : ['fixpnf', 'fixpqf', 'fixpdf', 'polsys1h', 'sparse', 'callbacks']
   test(t, test_exe,
     args: test_args + ['addpath(\'' + src / 'matlab' + '\',\'' + src / 'test' + '\'); test_' + t],
     depends: mex_targets,

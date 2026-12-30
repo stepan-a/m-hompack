@@ -34,7 +34,13 @@ bool mxIsSparse_800(const mxArray *p) { return mxIsSparse(p); }
 
 size_t mxGetNumberOfElements_800(const mxArray *p) { return mxGetNumberOfElements(p); }
 
+size_t mxGetM_800(const mxArray *p) { return mxGetM(p); }
+
 size_t mxGetN_800(const mxArray *p) { return mxGetN(p); }
+
+bool mxIsDouble_800(const mxArray *p) { return mxIsDouble(p); }
+
+bool mxIsComplex_800(const mxArray *p) { return mxIsComplex(p); }
 
 mwSize mxGetNzmax_800(const mxArray *p) { return mxGetNzmax(p); }
 
