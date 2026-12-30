@@ -19,6 +19,7 @@ module mex_api
   public :: mxGetScalar, mxCreateDoubleScalar, mxCreateDoubleMatrix
   public :: mxDuplicateArray, mxDestroyArray
   public :: mxGetDoubles, mxGetIr, mxGetJc
+  public :: mxIsDouble, mxIsComplex, mxIsSparse, mxGetM, mxGetN, mxGetNumberOfElements
   public :: mexErrMsgTxt, mexCallMATLAB
 
   integer, parameter :: mwSize = c_size_t
@@ -57,25 +58,41 @@ module mex_api
        import :: c_ptr
        type(c_ptr), value :: p
      end subroutine mxDestroyArray
+
+     logical(c_bool) function mxIsDouble(p) bind(c, name='mxIsDouble_800')
+       import :: c_bool, c_ptr
+       type(c_ptr), value :: p
+     end function mxIsDouble
+
+     logical(c_bool) function mxIsComplex(p) bind(c, name='mxIsComplex_800')
+       import :: c_bool, c_ptr
+       type(c_ptr), value :: p
+     end function mxIsComplex
+
+     logical(c_bool) function mxIsSparse(p) bind(c, name='mxIsSparse_800')
+       import :: c_bool, c_ptr
+       type(c_ptr), value :: p
+     end function mxIsSparse
+
+     integer(c_size_t) function mxGetM(p) bind(c, name='mxGetM_800')
+       import :: c_ptr, c_size_t
+       type(c_ptr), value :: p
+     end function mxGetM
+
+     ! Product of the dimensions after the first one.
+     integer(c_size_t) function mxGetN(p) bind(c, name='mxGetN_800')
+       import :: c_ptr, c_size_t
+       type(c_ptr), value :: p
+     end function mxGetN
+
+     integer(c_size_t) function mxGetNumberOfElements(p) bind(c, name='mxGetNumberOfElements_800')
+       import :: c_ptr, c_size_t
+       type(c_ptr), value :: p
+     end function mxGetNumberOfElements
   end interface
 
   ! C functions used by the wrappers below, not visible from outside.
   interface
-     logical(c_bool) function is_sparse(p) bind(c, name='mxIsSparse_800')
-       import :: c_bool, c_ptr
-       type(c_ptr), value :: p
-     end function is_sparse
-
-     integer(c_size_t) function numel(p) bind(c, name='mxGetNumberOfElements_800')
-       import :: c_ptr, c_size_t
-       type(c_ptr), value :: p
-     end function numel
-
-     integer(c_size_t) function columns(p) bind(c, name='mxGetN_800')
-       import :: c_ptr, c_size_t
-       type(c_ptr), value :: p
-     end function columns
-
      integer(mwSize) function nzmax(p) bind(c, name='mxGetNzmax_800')
        import :: c_ptr, mwSize
        type(c_ptr), value :: p
@@ -121,10 +138,10 @@ contains
     address = doubles_address(p)
     if (.not. c_associated(address)) then
        x => no_doubles
-    else if (is_sparse(p)) then
+    else if (mxIsSparse(p)) then
        call c_f_pointer(address, x, [nzmax(p)])
     else
-       call c_f_pointer(address, x, [numel(p)])
+       call c_f_pointer(address, x, [mxGetNumberOfElements(p)])
     end if
   end function mxGetDoubles
 
@@ -134,7 +151,7 @@ contains
     type(c_ptr), intent(in) :: p
     integer(mwIndex), pointer, contiguous :: ir(:)
     nullify(ir)
-    if (is_sparse(p)) call c_f_pointer(ir_address(p), ir, [nzmax(p)])
+    if (mxIsSparse(p)) call c_f_pointer(ir_address(p), ir, [nzmax(p)])
   end function mxGetIr
 
   ! Column j of a sparse array holds the stored values jc(j)+1 to jc(j+1), when
@@ -143,7 +160,7 @@ contains
     type(c_ptr), intent(in) :: p
     integer(mwIndex), pointer, contiguous :: jc(:)
     nullify(jc)
-    if (is_sparse(p)) call c_f_pointer(jc_address(p), jc, [columns(p)+1_mwSize])
+    if (mxIsSparse(p)) call c_f_pointer(jc_address(p), jc, [mxGetN(p)+1_mwSize])
   end function mxGetJc
 
   ! Stop the MEX file with an error. MATLAB takes over, there is no return: the

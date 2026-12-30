@@ -40,6 +40,7 @@ subroutine f(x, v)
   if (status /= 0) call mexErrMsgTxt('HOMPACK:F: MATLAB callback failed')
 
   ! Copy result back to V
+  call cb_vector(plhs_call(1), n, 'F')
   v_data => mxGetDoubles(plhs_call(1))
   v(1:n) = v_data(1:n)
 
@@ -109,6 +110,7 @@ subroutine fjac(x, v, k)
     allocate(jac_cache(n, n), x_cache(n))
 
     ! Copy full Jacobian (column-major) into cache
+    call cb_matrix(plhs_call(1), n, n, .false., 'FJAC')
     jac_data(1:n, 1:n) => mxGetDoubles(plhs_call(1))
     jac_cache = jac_data
     x_cache(1:n) = x(1:n)
@@ -166,6 +168,7 @@ subroutine rho(a, lambda, x, v)
   status = mexCallMATLAB(1_c_int, plhs_call, 4_c_int, prhs_call, 'feval')
   if (status /= 0) call mexErrMsgTxt('HOMPACK:RHO: MATLAB callback failed')
 
+  call cb_vector(plhs_call(1), n, 'RHO')
   v_data => mxGetDoubles(plhs_call(1))
   v(1:n) = v_data(1:n)
 
@@ -210,6 +213,7 @@ subroutine rhoa(a, lambda, x)
   status = mexCallMATLAB(1_c_int, plhs_call, 3_c_int, prhs_call, 'feval')
   if (status /= 0) call mexErrMsgTxt('HOMPACK:RHOA: MATLAB callback failed')
 
+  call cb_vector(plhs_call(1), n, 'RHOA')
   a_data => mxGetDoubles(plhs_call(1))
   a(1:n) = a_data(1:n)
 
@@ -292,6 +296,7 @@ subroutine rhojac(a, lambda, x, v, k)
     if (allocated(x_cache))   deallocate(x_cache)
     allocate(jac_cache(n, n+1), x_cache(n))
 
+    call cb_matrix(plhs_call(1), n, n + 1, .false., 'RHOJAC')
     jac_data(1:n, 1:n+1) => mxGetDoubles(plhs_call(1))
     jac_cache = jac_data
     x_cache(1:n) = x(1:n)

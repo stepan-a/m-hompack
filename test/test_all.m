@@ -8,6 +8,7 @@ test_fixpqf;
 test_fixpdf;
 test_polsys1h;
 test_sparse;
+test_callbacks;
 
 fprintf('=== ALL TESTS PASSED ===\n');
 end
